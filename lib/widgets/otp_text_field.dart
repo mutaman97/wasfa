@@ -120,14 +120,8 @@ class _OTPTextFieldState extends State<OTPTextField> {
 
     super.initState();
 
-    _focusNodes = List<FocusNode?>.filled(
-      widget.length,
-      null,
-    );
-    _textControllers = List<TextEditingController?>.filled(
-      widget.length,
-      null,
-    );
+    _focusNodes = List<FocusNode?>.filled(widget.length, null);
+    _textControllers = List<TextEditingController?>.filled(widget.length, null);
 
     _pin = List.generate(widget.length, (int i) {
       return '';

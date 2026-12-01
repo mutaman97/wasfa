@@ -25,10 +25,11 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
   final _patientNameController = TextEditingController();
   final _patientNumberController = TextEditingController();
   final _ageController = TextEditingController();
-  final _genderController = TextEditingController();
-  final _temperatureController = TextEditingController();
+  String? _selectedGender; // Valid values: 'Male', 'Female', 'Other'
+
+  // final _temperatureController = TextEditingController();
   final _weightController = TextEditingController();
-  final _bpController = TextEditingController();
+  // final _bpController = TextEditingController();
   final _knownHistoryController = TextEditingController();
   final _diagnosisController = TextEditingController();
   final _adviceController = TextEditingController();
@@ -49,10 +50,9 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
     _patientNameController.dispose();
     _patientNumberController.dispose();
     _ageController.dispose();
-    _genderController.dispose();
-    _temperatureController.dispose();
+    // _temperatureController.dispose();
     _weightController.dispose();
-    _bpController.dispose();
+    // _bpController.dispose();
     _knownHistoryController.dispose();
     _diagnosisController.dispose();
     _adviceController.dispose();
@@ -142,10 +142,10 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
         "patient": {
           "name": _patientNameController.text,
           "age": _ageController.text,
-          "gender": _genderController.text,
+          "gender": _selectedGender ?? "Not Specified",
           "generalInfo": {
-            "temperature": _temperatureController.text,
-            "bp": _bpController.text,
+            // "temperature": _temperatureController.text,
+            // "bp": _bpController.text,
             "weight": _weightController.text,
           },
         },
@@ -163,6 +163,108 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
     } finally {
       setState(() => _isLoading = false);
     }
+  }
+
+  void _showGenderBottomSheet(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: colors.backgroundColor, // Match your app theme
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (BuildContext bottomSheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  "Select Gender",
+                  style: GoogleFonts.nunito(
+                    color: colors.textDefaultColor,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // MALE OPTION
+                ListTile(
+                  leading: Icon(Icons.male, color: colors.textDefaultColor),
+                  title: Text(
+                    "Male",
+                    style: GoogleFonts.notoKufiArabic(
+                      color: colors.textDefaultColor,
+                    ),
+                  ),
+                  trailing: _selectedGender == "Male"
+                      ? Icon(Icons.check_circle, color: colors.territoryColor)
+                      : Icon(
+                          Icons.arrow_forward_ios,
+                          size: 16,
+                          color: colors.textDefaultColor,
+                        ),
+                  onTap: () {
+                    setState(() => _selectedGender = "Male");
+                    Navigator.pop(bottomSheetContext);
+                  },
+                ),
+
+                // FEMALE OPTION
+                ListTile(
+                  leading: Icon(Icons.female, color: colors.textDefaultColor),
+                  title: Text(
+                    "Female",
+                    style: GoogleFonts.notoKufiArabic(
+                      color: colors.textDefaultColor,
+                    ),
+                  ),
+                  trailing: _selectedGender == "Female"
+                      ? Icon(Icons.check_circle, color: colors.territoryColor)
+                      : Icon(
+                          Icons.arrow_forward_ios,
+                          size: 16,
+                          color: colors.textDefaultColor,
+                        ),
+                  onTap: () {
+                    setState(() => _selectedGender = "Female");
+                    Navigator.pop(bottomSheetContext);
+                  },
+                ),
+
+                // OTHER OPTION
+                ListTile(
+                  leading: Icon(
+                    Icons.transgender,
+                    color: colors.textDefaultColor,
+                  ),
+                  title: Text(
+                    "Other",
+                    style: GoogleFonts.notoKufiArabic(
+                      color: colors.textDefaultColor,
+                    ),
+                  ),
+                  trailing: _selectedGender == "Other"
+                      ? Icon(Icons.check_circle, color: colors.territoryColor)
+                      : Icon(
+                          Icons.arrow_forward_ios,
+                          size: 16,
+                          color: colors.textDefaultColor,
+                        ),
+                  onTap: () {
+                    setState(() => _selectedGender = "Other");
+                    Navigator.pop(bottomSheetContext);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -317,6 +419,15 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
             _hospitalNameController,
             "e.g. Royal Care International Hospital",
           ),
+
+          _buildTextField("Patient Name", _patientNameController, "Full Name"),
+
+          _buildTextField(
+            "Patient Phone",
+            _patientNumberController,
+            "Exclude 971",
+            keyboardType: TextInputType.phone,
+          ),
           Row(
             children: [
               Expanded(
@@ -338,33 +449,14 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
             ],
           ),
           Row(
+            // This ensures all items align at the top since the fields have different heights
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: _buildTextField(
                   "Age",
                   _ageController,
                   "e.g. 25",
-                  keyboardType: TextInputType.number,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _buildTextField(
-                  "Gender",
-                  _genderController,
-                  "Male/Female",
-                ),
-              ),
-            ],
-          ),
-          const Divider(height: 30),
-          Row(
-            children: [
-              Expanded(
-                child: _buildTextField(
-                  "Temp (°C)",
-                  _temperatureController,
-                  "e.g. 37",
                   keyboardType: TextInputType.number,
                 ),
               ),
@@ -378,11 +470,74 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
                 ),
               ),
               const SizedBox(width: 8),
+
+              // Gender Field (Now matching the exact padding structure)
               Expanded(
-                child: _buildTextField("BP", _bpController, "e.g. 120/80"),
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    bottom: 12,
+                  ), // Matches _buildTextField padding
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Gender",
+                        style: GoogleFonts.notoKufiArabic(
+                          color: colors.textDefaultColor,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      TextFormField(
+                        readOnly: true,
+                        onTap: () => _showGenderBottomSheet(context),
+                        controller: TextEditingController(
+                          text: _selectedGender ?? "",
+                        ),
+                        style: GoogleFonts.notoKufiArabic(
+                          color: colors.textLightColor,
+                        ),
+                        decoration: _inputDecoration("Select").copyWith(
+                          // suffixIcon: Icon(
+                          //   Icons.keyboard_arrow_down,
+                          //   color: colors.textLightColor,
+                          //   size: 20,
+                          // ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
+          // const Divider(height: 30),
+          // Row(
+          //   children: [
+          //     Expanded(
+          //       child: _buildTextField(
+          //         "Temp (°C)",
+          //         _temperatureController,
+          //         "e.g. 37",
+          //         keyboardType: TextInputType.number,
+          //       ),
+          //     ),
+          //     const SizedBox(width: 8),
+          //     Expanded(
+          //       child: _buildTextField(
+          //         "Weight (kg)",
+          //         _weightController,
+          //         "e.g. 70",
+          //         keyboardType: TextInputType.number,
+          //       ),
+          //     ),
+          //     const SizedBox(width: 8),
+          //     Expanded(
+          //       child: _buildTextField("BP", _bpController, "e.g. 120/80"),
+          //     ),
+          //   ],
+          // ),
         ],
       ),
     );

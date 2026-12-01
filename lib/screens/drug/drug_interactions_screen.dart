@@ -3,20 +3,27 @@ import 'dart:async';
 import 'package:erx/app/app_theme.dart';
 import 'package:erx/data/cubits/system/drug_interaction/drug_interaction_cubit.dart';
 import 'package:erx/screens/doctor/doctor_patients_screen.dart';
+import 'package:erx/screens/pharmacist/dispensed_prescriptions_screen.dart';
+import 'package:erx/screens/pharmacist/pharmacist_home_screen.dart';
+import 'package:erx/screens/pharmacist/pharmacist_profile_screen.dart';
 import 'package:erx/services/database_service.dart';
 import 'package:erx/utils/svg_strings.dart';
 import 'package:erx/widgets/doctor_bottom_nav_bar.dart';
 import 'package:erx/widgets/drawers/doctor_drawer.dart';
 import 'package:erx/screens/doctor/doctor_home_screen.dart';
 import 'package:erx/screens/doctor/doctor_profile_screen.dart';
+import 'package:erx/widgets/drawers/pharmacist_drawer.dart';
+import 'package:erx/widgets/pharmacist_bottom_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class DrugInteractionsScreen extends StatefulWidget {
-  const DrugInteractionsScreen({Key? key}) : super(key: key);
+  final String userType;
 
+  const DrugInteractionsScreen({Key? key, required this.userType})
+    : super(key: key);
   @override
   State<DrugInteractionsScreen> createState() => _DrugInteractionsScreenState();
 }
@@ -129,9 +136,12 @@ class _DrugInteractionsScreenState extends State<DrugInteractionsScreen> {
     final selectedDrugs = state.selected;
     final colors = Theme.of(context).colorScheme;
 
+    // Determine if it's a pharmacist to set the correct drawer
+    final isPharmacist = widget.userType == "pharmacist";
+
     return Scaffold(
       backgroundColor: colors.secondaryColor,
-      drawer: const DoctorDrawer(),
+      drawer: isPharmacist ? const PharmacistDrawer() : const DoctorDrawer(),
       body: Stack(
         children: [
           SvgPicture.string(
@@ -344,36 +354,73 @@ class _DrugInteractionsScreenState extends State<DrugInteractionsScreen> {
                         bottom: 0,
                         left: 0,
                         right: 0,
-                        child: DoctorBottomNavBar(
-                          currentIndex: 2,
-                          onTap: (index) {
-                            if (index == 0) {
-                              Navigator.of(context).pushAndRemoveUntil(
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const DoctorHomeScreen(),
-                                ),
-                                (route) => false,
-                              );
-                            } else if (index == 1) {
-                              Navigator.of(context).pushReplacement(
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const DoctorPatientsScreen(),
-                                ),
-                              );
-                            } else if (index == 2) {
-                              // Already here
-                            } else if (index == 3) {
-                              Navigator.of(context, rootNavigator: true).push(
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const DoctorProfileScreen(),
-                                ),
-                              );
-                            }
-                          },
-                        ),
+                        child: isPharmacist
+                            ? PharmacistBottomNavBar(
+                                currentIndex: 2,
+                                onTap: (index) {
+                                  if (index == 0) {
+                                    Navigator.of(context).pushAndRemoveUntil(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const PharmacistHomeScreen(),
+                                      ),
+                                      (route) => false,
+                                    );
+                                  } else if (index == 1) {
+                                    Navigator.of(context).pushReplacement(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const DispensedPrescriptionsScreen(),
+                                      ),
+                                    );
+                                  } else if (index == 2) {
+                                    // Already here
+                                  } else if (index == 3) {
+                                    Navigator.of(
+                                      context,
+                                      rootNavigator: true,
+                                    ).push(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const PharmacistProfileScreen(),
+                                      ),
+                                    );
+                                  }
+                                },
+                              )
+                            : DoctorBottomNavBar(
+                                currentIndex: 2,
+                                onTap: (index) {
+                                  if (index == 0) {
+                                    Navigator.of(context).pushAndRemoveUntil(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const DoctorHomeScreen(),
+                                      ),
+                                      (route) => false,
+                                    );
+                                  } else if (index == 1) {
+                                    Navigator.of(context).pushReplacement(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const DoctorPatientsScreen(),
+                                      ),
+                                    );
+                                  } else if (index == 2) {
+                                    // Already here
+                                  } else if (index == 3) {
+                                    Navigator.of(
+                                      context,
+                                      rootNavigator: true,
+                                    ).push(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            const DoctorProfileScreen(),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
                       ),
                     ],
                   ),

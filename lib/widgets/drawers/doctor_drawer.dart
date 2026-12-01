@@ -251,14 +251,29 @@ class const DoctorDrawer({Key? key}) extends StatelessWidget {
             title: 'Logout',
             textColor: Colors.redAccent, // Make logout distinct
             iconColor: Colors.redAccent,
-            onTap: () {
-              Provider.of<SharedPreferences>(
-                context,
-                listen: false,
-              ).remove("userType");
-              FirebaseAuth.instance.signOut().then((value) {
-                showTextToast("Logout Success!");
-              });
+            // onTap: () {
+            //   Provider.of<SharedPreferences>(
+            //     context,
+            //     listen: false,
+            //   ).remove("userType");
+            //   FirebaseAuth.instance.signOut().then((value) {
+            //     showTextToast("Logout Success!");
+            //   });
+            // },
+
+            onTap: () async {
+              // 1. Get SharedPreferences directly (no Provider needed)
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.remove("userType");
+
+              // 2. Sign out
+              await FirebaseAuth.instance.signOut();
+
+              // 3. Show Toast
+              showTextToast("Logout Success!");
+
+              // 4. Note: The AuthHandler will automatically route the user
+              // back to the LoginScreen because it listens to authStateChanges.
             },
           ),
         ],

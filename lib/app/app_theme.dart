@@ -12,7 +12,7 @@ const Color forthColor_ = Color(0xffFA6E53);
 const Color _backgroundColor = primaryColor_;
 const Color textDarkColor = Color(0xFF000000);
 Color lightTextColor = const Color(0xFF000000).withValues(alpha: 0.5);
-Color widgetsBorderColorLight = const Color(0xffEEEEEE).withValues(alpha: 0.6);
+Color widgetsBorderColorLight = const Color(0xffEEEEEE).withValues(alpha: 0.5);
 
 // Dark Theme Colors
 Color primaryColorDark = const Color(0xff111418);

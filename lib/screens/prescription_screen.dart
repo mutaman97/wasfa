@@ -1,16 +1,24 @@
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:erx/app/app_theme.dart';
 import 'package:erx/screens/doctor/edit_prescription_screen.dart';
-import 'package:erx/utils/color_palette.dart';
 import 'package:erx/utils/svg_strings.dart';
 import 'package:erx/utils/toast.dart';
 import 'package:erx/widgets/glass_box.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_expandable_fab/flutter_expandable_fab.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:iconsax/iconsax.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 class PrescriptionScreen extends StatefulWidget {
   const PrescriptionScreen({
@@ -68,6 +76,9 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
   String? _knownHistory;
   String? _diagnosis;
   List<dynamic>? _medications;
+
+  Uint8List? _cachedPdfBytes;
+  bool _isGeneratingPdf = false;
 
   @override
   void initState() {
@@ -135,6 +146,168 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
     }
   }
 
+  Future<pw.Font> _loadArabicFont() async {
+    final fontData = await rootBundle.load(
+      'assets/fonts/NotoKufiArabic-Regular.ttf',
+    );
+    return pw.Font.ttf(fontData);
+  }
+
+  Future<Uint8List> _generatePdf() async {
+    final pdf = pw.Document();
+
+    final arabicFont = await _loadArabicFont();
+    final theme = pw.ThemeData.withFont(base: arabicFont, bold: arabicFont);
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        theme: theme,
+        build: (pw.Context context) {
+          return pw.Padding(
+            padding: const pw.EdgeInsets.all(32),
+            child: pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                // 1. Title (English)
+                pw.RichText(
+                  text: const pw.TextSpan(
+                    text: "Wasfa - Prescription",
+                    style: pw.TextStyle(
+                      fontSize: 24,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                ),
+
+                pw.SizedBox(height: 20),
+
+                // 2. RX ID (English)
+                pw.RichText(
+                  text: pw.TextSpan(
+                    text: "RX-${widget.displayId}",
+                    style: const pw.TextStyle(
+                      fontSize: 18,
+                      color: PdfColors.green,
+                    ),
+                  ),
+                ),
+
+                pw.SizedBox(height: 20),
+
+                // 3. Hospital (Mixed: "Hospital: " is English, value might be Arabic)
+                pw.RichText(
+                  text: pw.TextSpan(
+                    children: [
+                      const pw.TextSpan(
+                        text: "Hospital: ",
+                        style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.TextSpan(text: widget.hospitalName),
+                    ],
+                  ),
+                ),
+
+                // 4. Doctor (Mixed)
+                pw.RichText(
+                  text: pw.TextSpan(
+                    children: [
+                      const pw.TextSpan(
+                        text: "Doctor: ",
+                        style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.TextSpan(text: widget.doctorName),
+                    ],
+                  ),
+                ),
+
+                pw.SizedBox(height: 10),
+
+                // 5. Patient (Mixed)
+                pw.RichText(
+                  text: pw.TextSpan(
+                    children: [
+                      const pw.TextSpan(
+                        text: "Patient: ",
+                        style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.TextSpan(text: widget.patientName),
+                    ],
+                  ),
+                ),
+
+                // 6. Age (English)
+                pw.RichText(
+                  text: pw.TextSpan(
+                    children: [
+                      const pw.TextSpan(
+                        text: "Age: ",
+                        style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.TextSpan(text: "${widget.patientAge ?? '-'} years"),
+                    ],
+                  ),
+                ),
+
+                pw.SizedBox(height: 20),
+
+                // 7. Diagnosis (Mixed)
+                pw.RichText(
+                  text: pw.TextSpan(
+                    children: [
+                      const pw.TextSpan(
+                        text: "Diagnosis: ",
+                        style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.TextSpan(text: widget.diagnosis ?? '-'),
+                    ],
+                  ),
+                ),
+
+                // 8. Known History (Mixed)
+                pw.RichText(
+                  text: pw.TextSpan(
+                    children: [
+                      const pw.TextSpan(
+                        text: "Known History: ",
+                        style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.TextSpan(text: widget.knownHistory ?? '-'),
+                    ],
+                  ),
+                ),
+
+                pw.SizedBox(height: 20),
+                pw.Divider(),
+
+                // 9. Medications Header
+                pw.RichText(
+                  text: const pw.TextSpan(
+                    text: "Medications:",
+                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                  ),
+                ),
+
+                // Add logic here to loop through widget.medications if you have them
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    return pdf.save();
+  }
+
+  Future<Uint8List> _getPdfBytes() async {
+    // Return cached version if it exists
+    if (_cachedPdfBytes != null) return _cachedPdfBytes!;
+
+    // Generate new PDF
+    _cachedPdfBytes = await _generatePdf();
+    return _cachedPdfBytes!;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -151,7 +324,7 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
 
           openButtonBuilder: RotateFloatingActionButtonBuilder(
             heroTag: "prescription_fab",
-            child: const Icon(Icons.settings_outlined),
+            child: const Icon(Iconsax.printer),
             fabSize: ExpandableFabSize.regular,
             foregroundColor: Colors.white,
             backgroundColor: colors.territoryColor,
@@ -168,28 +341,118 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
               heroTag: null,
               backgroundColor: colors.secondaryColor,
               foregroundColor: colors.territoryColor,
-              onPressed: () {
-                // Share logic
-              },
-              child: const Icon(Icons.share),
+              onPressed: _isGeneratingPdf
+                  ? null
+                  : () async {
+                      setState(() => _isGeneratingPdf = true);
+
+                      try {
+                        final pdfBytes = await _getPdfBytes();
+                        final tempDir = await getTemporaryDirectory();
+                        final file = File(
+                          '${tempDir.path}/Prescription_${widget.displayId}.pdf',
+                        );
+                        await file.writeAsBytes(pdfBytes);
+
+                        await SharePlus.instance.share(
+                          ShareParams(
+                            files: [XFile(file.path)],
+                            text:
+                                'Here is the prescription RX-${widget.displayId}',
+                          ),
+                        );
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text("Error sharing PDF: $e")),
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => _isGeneratingPdf = false);
+                      }
+                    },
+              child: const Icon(Iconsax.share),
             ),
             FloatingActionButton.small(
               heroTag: null,
               backgroundColor: colors.secondaryColor,
               foregroundColor: colors.territoryColor,
-              onPressed: () {
-                // Print logic
-              },
-              child: const Icon(Icons.print),
+              onPressed: _isGeneratingPdf
+                  ? null
+                  : () async {
+                      setState(() => _isGeneratingPdf = true);
+                      try {
+                        final pdfBytes = await _getPdfBytes();
+                        await Printing.layoutPdf(
+                          onLayout: (PdfPageFormat format) async => pdfBytes,
+                        );
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text("Error printing: $e")),
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => _isGeneratingPdf = false);
+                      }
+                    },
+              child: _isGeneratingPdf
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.grey,
+                      ),
+                    )
+                  : const Icon(Iconsax.printer5),
             ),
             FloatingActionButton.small(
               heroTag: null,
               backgroundColor: colors.secondaryColor,
               foregroundColor: colors.territoryColor,
-              onPressed: () {
-                // Download logic
-              },
-              child: const Icon(Icons.download),
+
+              onPressed: _isGeneratingPdf
+                  ? null
+                  : () async {
+                      setState(() => _isGeneratingPdf = true);
+                      try {
+                        // 1. Generate (or get cached) PDF bytes
+                        final pdfBytes = await _getPdfBytes();
+
+                        // 2. Save to a temporary directory
+                        final tempDir = await getTemporaryDirectory();
+                        final file = File(
+                          '${tempDir.path}/Prescription_${widget.displayId}.pdf',
+                        );
+                        await file.writeAsBytes(pdfBytes);
+
+                        // 3. Open the file with the native PDF reader
+                        final result = await OpenFilex.open(file.path);
+
+                        // 4. Handle errors if no PDF reader is installed
+                        if (result.type != ResultType.done) {
+                          if (mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  "Could not open PDF: ${result.message}",
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text("Error opening PDF: $e")),
+                          );
+                        }
+                      } finally {
+                        if (mounted) setState(() => _isGeneratingPdf = false);
+                      }
+                    },
+              child: const Icon(Iconsax.document_download),
             ),
           ],
         ),

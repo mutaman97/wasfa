@@ -343,8 +343,8 @@ class DoctorHomeScreen extends StatelessWidget {
                             color: colors.secondaryColor,
                             boxShadow: [
                               BoxShadow(
-                                color: colors.territoryColor.withValues(
-                                  alpha: 0.4,
+                                color: colors.textDefaultColor.withValues(
+                                  alpha: 0.3,
                                 ),
                                 blurRadius: 20,
                                 offset: const Offset(0, 5),
@@ -413,7 +413,9 @@ class DoctorHomeScreen extends StatelessWidget {
                               Navigator.of(context, rootNavigator: true).push(
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                      const DrugInteractionsScreen(),
+                                      const DrugInteractionsScreen(
+                                        userType: "doctor",
+                                      ),
                                 ),
                               );
                             } else if (index == 3) {

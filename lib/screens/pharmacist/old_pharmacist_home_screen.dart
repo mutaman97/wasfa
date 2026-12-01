@@ -1,4 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:erx/app/app_localization.dart';
+import 'package:erx/app/app_theme.dart';
 import 'package:erx/screens/prescription_screen.dart';
 import 'package:erx/utils/color_palette.dart';
 import 'package:erx/utils/svg_strings.dart';
@@ -10,6 +12,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:erx/widgets/drawers/pharmacist_drawer.dart';
 
 class PharmacistHomeScreen extends StatelessWidget {
   PharmacistHomeScreen({Key? key}) : super(key: key);
@@ -21,9 +24,12 @@ class PharmacistHomeScreen extends StatelessWidget {
   final _searchController = TextEditingController();
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: ColorPalette.charlestonGreen,
+      backgroundColor: colors.secondaryColor,
+      drawer: const PharmacistDrawer(),
       body: Stack(
         children: [
           SvgPicture.string(
@@ -43,13 +49,27 @@ class PharmacistHomeScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       // menu
-                      Padding(
-                        padding: const EdgeInsets.all(5.0),
-                        child: SizedBox(
-                          height: 25,
-                          width: 25,
-                          child: SvgPicture.string(SvgStrings.hamburger),
-                        ),
+                      Builder(
+                        builder: (context) {
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => Scaffold.of(context).openDrawer(),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: SizedBox(
+                                height: 25,
+                                width: 25,
+                                child: SvgPicture.string(
+                                  SvgStrings.hamburger,
+                                  colorFilter: ColorFilter.mode(
+                                    colors.textDefaultColor,
+                                    BlendMode.srcIn,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                       // logo
                       Row(
@@ -63,15 +83,15 @@ class PharmacistHomeScreen extends StatelessWidget {
                                 angle: 8 * 22 / 7 / 180,
                                 child: SvgPicture.string(
                                   SvgStrings.logoE,
-                                  height: 18,
+                                  height: 38,
                                 ),
                               ),
                             ],
                           ),
                           Text(
-                            "prescription",
+                            "wasfa",
                             style: GoogleFonts.nunito(
-                              color: ColorPalette.honeyDew,
+                              color: colors.textDefaultColor,
                               fontSize: 24,
                               fontWeight: FontWeight.w800,
                             ),
@@ -105,11 +125,14 @@ class PharmacistHomeScreen extends StatelessWidget {
                   builder: (context, snapshot) {
                     if (snapshot.hasData) {
                       return Padding(
-                        padding: const EdgeInsets.only(top: 30, left: 25),
+                        padding: const EdgeInsetsDirectional.only(
+                          top: 30,
+                          start: 25,
+                        ),
                         child: Text(
-                          "Hello ${snapshot.data!.data()!['pharmacyName'] as String}!",
-                          style: GoogleFonts.nunito(
-                            color: ColorPalette.honeyDew,
+                          "${AppLocalization.of(context)!.getTranslatedValues('hello') ?? 'Hello'} ${snapshot.data!.data()!['pharmacyName'] as String}!",
+                          style: GoogleFonts.notoKufiArabic(
+                            color: colors.textDefaultColor,
                             fontSize: 23,
                             fontWeight: FontWeight.w800,
                           ),
@@ -117,11 +140,14 @@ class PharmacistHomeScreen extends StatelessWidget {
                       );
                     } else {
                       return Padding(
-                        padding: const EdgeInsets.only(top: 30, left: 25),
+                        padding: const EdgeInsetsDirectional.only(
+                          top: 30,
+                          start: 25,
+                        ),
                         child: Text(
                           "Hello !",
-                          style: GoogleFonts.nunito(
-                            color: ColorPalette.honeyDew,
+                          style: GoogleFonts.notoKufiArabic(
+                            color: colors.textDefaultColor,
                             fontSize: 23,
                             fontWeight: FontWeight.w800,
                           ),
@@ -131,11 +157,13 @@ class PharmacistHomeScreen extends StatelessWidget {
                   },
                 ),
                 Padding(
-                  padding: const EdgeInsets.only(top: 5, left: 25),
+                  padding: const EdgeInsetsDirectional.only(top: 5, start: 25),
                   child: Text(
-                    "Hope you have a great day!",
-                    style: GoogleFonts.nunito(
-                      color: ColorPalette.honeyDew,
+                    AppLocalization.of(context)!
+                            .getTranslatedValues('great_day') ??
+                        "Hope you have a great day!",
+                    style: GoogleFonts.notoKufiArabic(
+                      color: colors.textDefaultColor,
                       fontSize: 16,
                     ),
                   ),
@@ -156,12 +184,12 @@ class PharmacistHomeScreen extends StatelessWidget {
                           child: Container(
                             height: double.infinity,
                             width: double.infinity,
-                            decoration: const BoxDecoration(
-                              borderRadius: BorderRadius.only(
+                            decoration: BoxDecoration(
+                              borderRadius: const BorderRadius.only(
                                 topLeft: Radius.circular(34),
                                 topRight: Radius.circular(34),
                               ),
-                              color: ColorPalette.chineseBlack,
+                              color: colors.primaryColor,
                             ),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -169,16 +197,16 @@ class PharmacistHomeScreen extends StatelessWidget {
                                 Text(
                                   "Retrieve Prescription",
                                   style: GoogleFonts.nunito(
-                                    color: ColorPalette.malachiteGreen,
+                                    color: colors.territoryColor,
                                     fontSize: 25,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                const SizedBox(height: 60),
+                                const SizedBox(height: 40),
                                 Text(
                                   "Enter Prescription ID",
                                   style: GoogleFonts.nunito(
-                                    color: ColorPalette.honeyDew,
+                                    color: colors.textDefaultColor,
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -186,27 +214,31 @@ class PharmacistHomeScreen extends StatelessWidget {
                                 const SizedBox(height: 30),
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 50,
+                                    horizontal: 16,
                                   ),
-                                  child: OTPTextField(
-                                    fieldStyle: FieldStyle.box,
-                                    otpFieldStyle: OtpFieldStyle(
-                                      borderColor: ColorPalette.coolGrey,
-                                      enabledBorderColor: ColorPalette.coolGrey,
-                                      focusBorderColor:
-                                          ColorPalette.malachiteGreen,
+                                  child: KeyedSubtree(
+                                    // Force rebuild when theme changes
+                                    key: ValueKey(Theme.of(context).brightness),
+                                    child: OTPTextField(
+                                      length: 8,
+                                      fieldStyle: FieldStyle.box,
+                                      otpFieldStyle: OtpFieldStyle(
+                                        borderColor: colors.borderColor,
+                                        enabledBorderColor: colors.borderColor,
+                                        focusBorderColor: colors.territoryColor,
+                                      ),
+                                      fieldWidth: 45,
+                                      outlineBorderRadius: 14,
+                                      width: double.infinity,
+                                      style: GoogleFonts.nunito(
+                                        fontSize: 20,
+                                        color: colors.textDefaultColor, // This will now update correctly
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      textFieldAlignment:
+                                          MainAxisAlignment.spaceAround,
+                                      onCompleted: (value) {},
                                     ),
-                                    fieldWidth: 45,
-                                    outlineBorderRadius: 14,
-                                    width: double.infinity,
-                                    style: GoogleFonts.nunito(
-                                      fontSize: 20,
-                                      color: ColorPalette.honeyDew,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    textFieldAlignment:
-                                        MainAxisAlignment.spaceAround,
-                                    onCompleted: (value) {},
                                   ),
                                 ),
                                 const SizedBox(height: 120),
@@ -219,7 +251,7 @@ class PharmacistHomeScreen extends StatelessWidget {
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(50),
                                     ),
-                                    color: ColorPalette.malachiteGreen,
+                                    color: colors.territoryColor,
                                     onPressed: () {
                                       Navigator.of(context).push(
                                         MaterialPageRoute(
@@ -269,10 +301,10 @@ class PharmacistHomeScreen extends StatelessWidget {
                           width: double.infinity,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(16),
-                            color: ColorPalette.charlestonGreen,
+                            color: colors.secondaryColor,
                             boxShadow: [
                               BoxShadow(
-                                color: ColorPalette.coolGrey.withValues(
+                                color: colors.textDefaultColor.withValues(
                                   alpha: 0.3,
                                 ),
                                 blurRadius: 20,
@@ -283,7 +315,13 @@ class PharmacistHomeScreen extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              SvgPicture.string(SvgStrings.search),
+                              SvgPicture.string(
+                                SvgStrings.search,
+                                colorFilter: ColorFilter.mode(
+                                  colors.textLightColor,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
                               const SizedBox(width: 15),
                               Expanded(
                                 child: TextField(
@@ -293,17 +331,22 @@ class PharmacistHomeScreen extends StatelessWidget {
                                   decoration: InputDecoration(
                                     enabledBorder: InputBorder.none,
                                     border: InputBorder.none,
-                                    hintText: "Search prescription",
-                                    hintStyle: GoogleFonts.nunito(
+                                    hintText:
+                                        AppLocalization.of(context)!
+                                            .getTranslatedValues(
+                                              'search_prescription',
+                                            ) ??
+                                        'Search for prescription',
+                                    hintStyle: GoogleFonts.notoKufiArabic(
                                       fontSize: 16,
-                                      color: ColorPalette.coolGrey,
+                                      color: colors.textLightColor,
                                     ),
                                   ),
-                                  style: GoogleFonts.nunito(
+                                  style: GoogleFonts.notoKufiArabic(
                                     fontSize: 16,
-                                    color: ColorPalette.honeyDew,
+                                    color: colors.textDefaultColor,
                                   ),
-                                  cursorColor: ColorPalette.honeyDew,
+                                  cursorColor: colors.territoryColor,
                                 ),
                               ),
                             ],

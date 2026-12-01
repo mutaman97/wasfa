@@ -282,7 +282,9 @@ class DoctorPatientsScreen extends StatelessWidget {
                               Navigator.of(context, rootNavigator: true).push(
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                      const DrugInteractionsScreen(),
+                                      const DrugInteractionsScreen(
+                                        userType: "doctor",
+                                      ),
                                 ),
                               );
                             } else if (index == 3) {
