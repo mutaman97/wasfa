@@ -251,6 +251,12 @@ class const DoctorDrawer({Key? key}) extends StatelessWidget {
             title: 'Logout',
             textColor: Colors.redAccent, // Make logout distinct
             iconColor: Colors.redAccent,
+            onTap: () async {
+              await FirebaseAuth.instance.signOut();
+              if (!context.mounted) return;
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              showTextToast("Logout Success!");
+            },
             // onTap: () {
             //   Provider.of<SharedPreferences>(
             //     context,
@@ -261,20 +267,25 @@ class const DoctorDrawer({Key? key}) extends StatelessWidget {
             //   });
             // },
 
-            onTap: () async {
-              // 1. Get SharedPreferences directly (no Provider needed)
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.remove("userType");
+            // onTap: () async {
+            //   // 1. Close the drawer first so the UI is not watching data
+            //   Navigator.of(context).pop();
 
-              // 2. Sign out
-              await FirebaseAuth.instance.signOut();
+            //   // 2. Get SharedPreferences directly (no Provider needed)
+            //   final prefs = await SharedPreferences.getInstance();
+            //   await prefs.remove("userType");
 
-              // 3. Show Toast
-              showTextToast("Logout Success!");
+            //   // 3. Sign out
+            //   await FirebaseAuth.instance.signOut();
 
-              // 4. Note: The AuthHandler will automatically route the user
-              // back to the LoginScreen because it listens to authStateChanges.
-            },
+            //   // 4. Toast (guard with mounted if this widget may be disposed)
+            //   if (context.mounted) {
+            //     showTextToast("Logout Success!");
+            //   }
+
+            //   // 5. Note: The AuthHandler will automatically route the user
+            //   // back to the LoginScreen because it listens to authStateChanges.
+            // },
           ),
         ],
       ),

@@ -274,12 +274,11 @@ class DispensedPrescriptionsScreen extends StatelessWidget {
                           currentIndex: 1, // Index 1 = History
                           onTap: (index) {
                             if (index == 0) {
-                              Navigator.of(context).pushAndRemoveUntil(
+                              Navigator.of(context).pushReplacement(
                                 MaterialPageRoute(
                                   builder: (context) =>
                                       const PharmacistHomeScreen(),
                                 ),
-                                (route) => false,
                               );
                             } else if (index == 1) {
                               // Already on History

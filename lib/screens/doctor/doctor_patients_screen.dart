@@ -269,12 +269,11 @@ class DoctorPatientsScreen extends StatelessWidget {
                           currentIndex: 1, // Highlight Patients tab
                           onTap: (index) {
                             if (index == 0) {
-                              Navigator.of(context).pushAndRemoveUntil(
+                              Navigator.of(context).pushReplacement(
                                 MaterialPageRoute(
                                   builder: (context) =>
                                       const DoctorHomeScreen(),
                                 ),
-                                (route) => false,
                               );
                             } else if (index == 1) {
                               // Already on Patients

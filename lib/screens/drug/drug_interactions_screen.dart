@@ -359,12 +359,11 @@ class _DrugInteractionsScreenState extends State<DrugInteractionsScreen> {
                                 currentIndex: 2,
                                 onTap: (index) {
                                   if (index == 0) {
-                                    Navigator.of(context).pushAndRemoveUntil(
+                                    Navigator.of(context).pushReplacement(
                                       MaterialPageRoute(
                                         builder: (context) =>
                                             const PharmacistHomeScreen(),
                                       ),
-                                      (route) => false,
                                     );
                                   } else if (index == 1) {
                                     Navigator.of(context).pushReplacement(
@@ -392,12 +391,11 @@ class _DrugInteractionsScreenState extends State<DrugInteractionsScreen> {
                                 currentIndex: 2,
                                 onTap: (index) {
                                   if (index == 0) {
-                                    Navigator.of(context).pushAndRemoveUntil(
+                                    Navigator.of(context).pushReplacement(
                                       MaterialPageRoute(
                                         builder: (context) =>
                                             const DoctorHomeScreen(),
                                       ),
-                                      (route) => false,
                                     );
                                   } else if (index == 1) {
                                     Navigator.of(context).pushReplacement(

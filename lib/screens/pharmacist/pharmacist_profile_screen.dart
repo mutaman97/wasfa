@@ -285,8 +285,8 @@ class PharmacistProfileScreen extends StatelessWidget {
                                 }
 
                                 final data = snapshot.data!.data()!;
-                                final qualifications =
-                                    data['qualifications'] as String? ??
+                                final qualification =
+                                    data['qualification'] as String? ??
                                     'Not provided';
 
                                 return SingleChildScrollView(
@@ -311,8 +311,8 @@ class PharmacistProfileScreen extends StatelessWidget {
                                       _buildInfoCard(
                                         context: context,
                                         icon: Icons.school,
-                                        title: "Qualifications",
-                                        value: qualifications,
+                                        title: "Qualification",
+                                        value: qualification,
                                         colors: colors,
                                       ),
                                       const SizedBox(height: 15),
@@ -380,18 +380,16 @@ class PharmacistProfileScreen extends StatelessWidget {
         currentIndex: 3, // We are on the Profile screen
         onTap: (index) {
           if (index == 0) {
-            Navigator.of(context).pushAndRemoveUntil(
+            Navigator.of(context).pushReplacement(
               MaterialPageRoute(
                 builder: (context) => const PharmacistHomeScreen(),
               ),
-              (route) => false, // Clear history so back button doesn't go weird
             );
           } else if (index == 1) {
-            Navigator.of(context).pushAndRemoveUntil(
+            Navigator.of(context).pushReplacement(
               MaterialPageRoute(
                 builder: (context) => const DispensedPrescriptionsScreen(),
               ),
-              (route) => false, // Clear history so back button doesn't go weird
             );
           } else if (index == 2) {
             Navigator.of(context, rootNavigator: true).push(

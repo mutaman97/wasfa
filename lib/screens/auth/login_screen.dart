@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:erx/screens/auth/otp_screen.dart';
 import 'package:erx/app/app_theme.dart';
 import 'package:erx/utils/color_palette.dart';
 import 'package:erx/widgets/background_bubbles.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:http/http.dart' as http; // Add this
 
 class LoginScreen extends StatelessWidget {
   LoginScreen({Key? key}) : super(key: key);
@@ -105,14 +108,62 @@ class LoginScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(50),
                   ),
                   color: ColorPalette.malachiteGreen,
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) {
-                          return OtpScreen(phoneNo: _phoneNoController.text);
-                        },
-                      ),
+                  // onPressed: () {
+                  //   Navigator.of(context).push(
+                  //     MaterialPageRoute(
+                  //       builder: (context) {
+                  //         return OtpScreen(phoneNo: _phoneNoController.text);
+                  //       },
+                  //     ),
+                  //   );
+                  // },
+                  onPressed: () async {
+                    final phone = "+971${_phoneNoController.text}";
+
+                    // 1. Show a loading indicator (optional but recommended)
+                    showDialog(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (context) =>
+                          const Center(child: CircularProgressIndicator()),
                     );
+
+                    try {
+                      // 2. Call your NestJS backend
+                      final response = await http.post(
+                        Uri.parse('https://wasfa.ozone-ac.com/auth/send-otp'),
+                        headers: {'Content-Type': 'application/json'},
+                        body: jsonEncode({'phone': phone}),
+                      );
+
+                      Navigator.of(context).pop(); // Close loading dialog
+
+                      if (response.statusCode == 200 ||
+                          response.statusCode == 201) {
+                        // 3. Success! Navigate to OTP screen
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => OtpScreen(
+                              phoneNo: phone,
+                            ), // Pass full phone number
+                          ),
+                        );
+                      } else {
+                        // Handle error (e.g., Redis down, BarqSMS down)
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text("Failed to send OTP. Try again."),
+                          ),
+                        );
+                      }
+                    } catch (e) {
+                      Navigator.of(context).pop();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text("Network error occurred."),
+                        ),
+                      );
+                    }
                   },
                   child: Text(
                     "Next",

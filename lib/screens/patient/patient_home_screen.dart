@@ -100,10 +100,7 @@ class PatientHomeScreen extends StatelessWidget {
                                     listen: false,
                                   ).remove("userType");
                                   FirebaseAuth.instance.signOut().then((value) {
-                                    showTopRightToast(
-                                      context,
-                                      "Logout Success!",
-                                    );
+                                    showTextToast("Logout Success!");
                                     Navigator.of(context).pop();
                                   });
                                 },

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:erx/screens/doctor/doctor_home_screen.dart';
 import 'package:erx/utils/color_palette.dart';
 import 'package:erx/widgets/background_bubbles.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -7,7 +8,13 @@ import 'package:google_fonts/google_fonts.dart';
 
 class DoctorQualificationScreen extends StatelessWidget {
   final String name;
-  DoctorQualificationScreen({Key? key, required this.name}) : super(key: key);
+  final String phoneNo;
+
+  DoctorQualificationScreen({
+    Key? key,
+    required this.name,
+    required this.phoneNo,
+  }) : super(key: key);
 
   final TextEditingController _qualificationController =
       TextEditingController();
@@ -23,16 +30,10 @@ class DoctorQualificationScreen extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(
-                height: 75,
-              ),
-              const Expanded(
-                child: SizedBox(),
-              ),
+              const SizedBox(height: 75),
+              const Expanded(child: SizedBox()),
               Padding(
-                padding: const EdgeInsets.only(
-                  left: 20.0,
-                ),
+                padding: const EdgeInsets.only(left: 20.0),
                 child: Text(
                   "Tell us your qualifications",
                   style: GoogleFonts.nunito(
@@ -67,9 +68,7 @@ class DoctorQualificationScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const Expanded(
-                child: SizedBox(),
-              ),
+              const Expanded(child: SizedBox()),
               Center(
                 child: MaterialButton(
                   padding: const EdgeInsets.symmetric(
@@ -80,24 +79,34 @@ class DoctorQualificationScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(50),
                   ),
                   color: ColorPalette.malachiteGreen,
-                  onPressed: () {
-                    final String _phoneNo =
-                        FirebaseAuth.instance.currentUser!.phoneNumber!;
+                  onPressed: () async {
+                    final _phoneNo =
+                        FirebaseAuth.instance.currentUser?.phoneNumber;
+                    if (_phoneNo == null) return;
 
-                    FirebaseFirestore.instance
+                    await FirebaseFirestore.instance
                         .collection("doctor")
                         .doc(_phoneNo)
                         .set(
-                      {
-                        "name": name,
-                        "qualifications": _qualificationController.text,
-                        "phoneNo": _phoneNo,
-                      },
-                    ).then((value) => Navigator.of(context).pop());
+                          {
+                            "name": name,
+                            "qualification": _qualificationController
+                                .text, // 👈 singular, matches SignUpHandler
+                            "phoneNo": _phoneNo,
+                          },
+                          SetOptions(
+                            merge: true,
+                          ), // 👈 also add merge so nothing else is overwritten
+                        );
+                    if (!context.mounted) return;
+
+                    // Pop back to the root; RoleRouter will see the complete profile
+                    // and route to DoctorHomeScreen.
+                    Navigator.of(context).popUntil((route) => route.isFirst);
                   },
                   child: Text(
                     "Next",
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.notoKufiArabic(
                       fontSize: 25,
                       color: ColorPalette.chineseBlack,
                       fontWeight: FontWeight.bold,
@@ -105,9 +114,7 @@ class DoctorQualificationScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(
-                height: 75,
-              ),
+              const SizedBox(height: 75),
             ],
           ),
         ],

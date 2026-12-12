@@ -139,40 +139,51 @@ class DoctorHomeScreen extends StatelessWidget {
                 StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
                   stream: _nameStream,
                   builder: (context, snapshot) {
-                    if (snapshot.hasData) {
-                      return Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          top: 30,
-                          start: 25,
-                        ),
-                        child: Text(
-                          // "Hello Dr. ${(snapshot.data!.data()!['name'] as String).split(" ")[0]}!",
-                          "${AppLocalization.of(context)!.getTranslatedValues('hello_dr') ?? 'Hello Dr'} ${(snapshot.data!.data()!['name'] as String).split(" ")[0]}!",
-                          style: GoogleFonts.notoKufiArabic(
-                            color: colors.textDefaultColor,
-                            fontSize: 23,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      );
+                    // 1. Resolve the display name safely
+                    String displayName;
+                    if (snapshot.hasData &&
+                        snapshot.data!.exists &&
+                        snapshot.data!.data() != null) {
+                      final data = snapshot.data!.data()!;
+                      final rawName = data['name'];
+                      if (rawName is String && rawName.trim().isNotEmpty) {
+                        displayName = rawName.trim().split(' ').first;
+                      } else {
+                        displayName = ''; // doc exists but no name yet
+                      }
                     } else {
-                      return Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          top: 30,
-                          start: 25,
-                        ),
-                        child: Text(
-                          AppLocalization.of(context)!
-                                  .getTranslatedValues('hello') ??
-                              'Hello!',
-                          style: GoogleFonts.notoKufiArabic(
-                            color: colors.textDefaultColor,
-                            fontSize: 23,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      );
+                      displayName = ''; // still loading, error, or doc missing
                     }
+
+                    final greetingKey = displayName.isEmpty
+                        ? 'hello'
+                        : 'hello_dr';
+                    final greetingFallback = displayName.isEmpty
+                        ? 'Hello!'
+                        : 'Hello Dr';
+                    final translated =
+                        AppLocalization.of(context)!
+                            .getTranslatedValues(greetingKey) ??
+                        greetingFallback;
+
+                    final text = displayName.isEmpty
+                        ? translated
+                        : '$translated $displayName!';
+
+                    return Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        top: 30,
+                        start: 25,
+                      ),
+                      child: Text(
+                        text,
+                        style: GoogleFonts.notoKufiArabic(
+                          color: colors.textDefaultColor,
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    );
                   },
                 ),
                 Padding(
@@ -402,12 +413,11 @@ class DoctorHomeScreen extends StatelessWidget {
                             if (index == 0) {
                               // Already on Home, do nothing
                             } else if (index == 1) {
-                              Navigator.of(context).pushAndRemoveUntil(
+                              Navigator.of(context).pushReplacement(
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                      const DoctorPatientsScreen(),
+                                      const DoctorHomeScreen(),
                                 ),
-                                (route) => false, // Clear history so back button doesn't go weird
                               );
                             } else if (index == 2) {
                               Navigator.of(context, rootNavigator: true).push(

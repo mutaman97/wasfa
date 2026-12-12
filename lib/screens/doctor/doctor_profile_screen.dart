@@ -284,8 +284,8 @@ class DoctorProfileScreen extends StatelessWidget {
                                 }
 
                                 final data = snapshot.data!.data()!;
-                                final qualifications =
-                                    data['qualifications'] as String? ??
+                                final qualification =
+                                    data['qualification'] as String? ??
                                     'Not provided';
 
                                 return SingleChildScrollView(
@@ -310,8 +310,8 @@ class DoctorProfileScreen extends StatelessWidget {
                                       _buildInfoCard(
                                         context: context,
                                         icon: Icons.school,
-                                        title: "Qualifications",
-                                        value: qualifications,
+                                        title: "Qualification",
+                                        value: qualification,
                                         colors: colors,
                                       ),
                                       const SizedBox(height: 15),
@@ -325,6 +325,47 @@ class DoctorProfileScreen extends StatelessWidget {
                                       ),
 
                                       const SizedBox(height: 50),
+
+                                      // 👇 Logout Button (above Delete Account)
+                                      SizedBox(
+                                        width: double.infinity,
+                                        child: ElevatedButton.icon(
+                                          onPressed: () async {
+                                            await FirebaseAuth.instance
+                                                .signOut();
+                                            if (!context.mounted) return;
+                                            Navigator.of(context).popUntil(
+                                              (route) => route.isFirst,
+                                            );
+                                            showTextToast("Logout Success!");
+                                          },
+                                          icon: const Icon(
+                                            Icons.logout,
+                                            color: Colors.white,
+                                          ),
+                                          label: Text(
+                                            "Logout",
+                                            style: GoogleFonts.notoKufiArabic(
+                                              color: Colors.white,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor:
+                                                colors.territoryColor, // or any theme color you prefer
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 16,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(16),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+
+                                      const SizedBox(height: 15),
 
                                       // Delete Account Button
                                       SizedBox(
@@ -379,16 +420,14 @@ class DoctorProfileScreen extends StatelessWidget {
         currentIndex: 3, // We are on the Profile screen
         onTap: (index) {
           if (index == 0) {
-            Navigator.of(context).pushAndRemoveUntil(
+            Navigator.of(context).pushReplacement(
               MaterialPageRoute(builder: (context) => const DoctorHomeScreen()),
-              (route) => false, // Clear history so back button doesn't go weird
             );
           } else if (index == 1) {
-            Navigator.of(context).pushAndRemoveUntil(
+            Navigator.of(context).pushReplacement(
               MaterialPageRoute(
                 builder: (context) => const DoctorPatientsScreen(),
               ),
-              (route) => false, // Clear history so back button doesn't go weird
             );
           } else if (index == 2) {
             Navigator.of(context, rootNavigator: true).push(

@@ -1,3 +1,12 @@
+import 'dart:convert'; // Add this
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:erx/screens/assistant/assistant_home_screen.dart';
+import 'package:erx/screens/auth/signup_screen.dart';
+import 'package:erx/screens/auth/user_type_screen.dart';
+import 'package:erx/screens/patient/patient_home_screen.dart';
+import 'package:erx/screens/pharmacist/pharmacist_home_screen.dart';
+import 'package:http/http.dart' as http; // Add this
 import 'package:erx/screens/doctor/doctor_home_screen.dart';
 import 'package:erx/utils/color_palette.dart';
 import 'package:erx/utils/toast.dart';
@@ -6,6 +15,7 @@ import 'package:erx/widgets/otp_text_field.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class OtpScreen extends StatefulWidget {
   final String phoneNo;
@@ -16,56 +26,98 @@ class OtpScreen extends StatefulWidget {
 }
 
 class _OtpScreenState() extends State<OtpScreen> {
-  String _vId = '';
   String otp = '';
   bool _isLoading = false;
 
-  Future _sendCode() async {
-    FirebaseAuth.instance.verifyPhoneNumber(
-      phoneNumber: "+971${widget.phoneNo}",
-      verificationCompleted: (PhoneAuthCredential credential) async {
-        // ANDROID ONLY!
+  // Future _sendCode() async {
+  //   FirebaseAuth.instance.verifyPhoneNumber(
+  //     phoneNumber: "+971${widget.phoneNo}",
+  //     verificationCompleted: (PhoneAuthCredential credential) async {
+  //       // ANDROID ONLY!
 
-        // Sign the user in (or link) with the auto-generated credential
-        await FirebaseAuth.instance.signInWithCredential(credential).then((
-          value,
-        ) async {
-          if (value.user != null) {
-            // Force refresh token for auto-retrieval
-            await FirebaseAuth.instance.currentUser?.getIdToken(true);
-            if (mounted) {
-              // Navigate forward instead of popping back
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(
-                  builder: (context) => const DoctorHomeScreen(),
-                ),
-                (route) => false,
-              );
-              showTopRightToast(context, "Login Successful!");
-            }
+  //       // Sign the user in (or link) with the auto-generated credential
+  //       await FirebaseAuth.instance.signInWithCredential(credential).then((
+  //         value,
+  //       ) async {
+  //         if (value.user != null) {
+  //           // Force refresh token for auto-retrieval
+  //           await FirebaseAuth.instance.currentUser?.getIdToken(true);
+  //           if (mounted) {
+  //             // Navigate forward instead of popping back
+  //             Navigator.of(context).pushAndRemoveUntil(
+  //               MaterialPageRoute(
+  //                 builder: (context) => const DoctorHomeScreen(),
+  //               ),
+  //               (route) => false,
+  //             );
+  //             showTopRightToast(context, "Login Successful!");
+  //           }
+  //         }
+  //       });
+  //     },
+  //     verificationFailed: (FirebaseAuthException e) {
+  //       if (e.code == 'invalid-phone-number') {
+  //         showTextToast("Invalid phone number");
+  //       } else {
+  //         showTextToast("Verification failed: ${e.message}");
+  //       }
+  //     },
+  //     codeSent: (String verificationId, int? resendToken) async {
+  //       _vId = verificationId;
+  //     },
+  //     codeAutoRetrievalTimeout: (String verificationId) {
+  //       // Auto-resolution timed out...
+  //     },
+  //   );
+  // }
+
+  // @override
+  // void initState() {
+  //   _sendCode();
+  //   super.initState();
+  // }
+
+  // 🛑 The _sendCode() function is REMOVED.
+  // The OTP was already sent by the LoginScreen calling NestJS.
+
+  Future<void> _verifyOtpAndLogin() async {
+    setState(() => _isLoading = true);
+
+    try {
+      final response = await http.post(
+        Uri.parse('https://wasfa.ozone-ac.com/auth/verify-otp'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'phone': widget.phoneNo, 'otp': otp}),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final Map<String, dynamic> data =
+            jsonDecode(response.body) as Map<String, dynamic>;
+
+        final String customToken = data['customToken'].toString();
+
+        final userCredential = await FirebaseAuth.instance
+            .signInWithCustomToken(customToken);
+
+        if (userCredential.user != null) {
+          if (mounted) {
+            showTopRightToast(context, "Login Successful!");
+            // AuthHandler listens to authStateChanges and will swap the tree
+            // to RoleRouter → routes to the correct screen based on the role
+            // claim (or UserTypeScreen if no claim yet).
+            Navigator.of(context).popUntil((route) => route.isFirst);
           }
-        });
-      },
-      verificationFailed: (FirebaseAuthException e) {
-        if (e.code == 'invalid-phone-number') {
-          showTextToast("Invalid phone number");
-        } else {
-          showTextToast("Verification failed: ${e.message}");
         }
-      },
-      codeSent: (String verificationId, int? resendToken) async {
-        _vId = verificationId;
-      },
-      codeAutoRetrievalTimeout: (String verificationId) {
-        // Auto-resolution timed out...
-      },
-    );
-  }
-
-  @override
-  void initState() {
-    _sendCode();
-    super.initState();
+      } else {
+        final Map<String, dynamic> errorData =
+            jsonDecode(response.body) as Map<String, dynamic>;
+        showTextToast(errorData['message']?.toString() ?? "Invalid OTP");
+      }
+    } catch (e) {
+      showTextToast("Error: $e");
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -129,38 +181,44 @@ class _OtpScreenState() extends State<OtpScreen> {
                   color: ColorPalette.malachiteGreen,
                   onPressed: _isLoading
                       ? null
-                      : () async {
+                      // : () async {
+                      //     if (otp.length == 6) {
+                      //       setState(() => _isLoading = true);
+                      //       try {
+                      //         final PhoneAuthCredential credential =
+                      //             PhoneAuthProvider.credential(
+                      //               verificationId: _vId,
+                      //               smsCode: otp,
+                      //             );
+                      //         final userCredential = await FirebaseAuth.instance
+                      //             .signInWithCredential(credential);
+                      //         if (userCredential.user != null) {
+                      //           Navigator.of(context).pop();
+                      //           showTextToast("Login Successful!");
+                      //         }
+                      //       } on FirebaseAuthException catch (e) {
+                      //         // 3. Handle errors properly
+                      //         showTextToast("Error: ${e.message}");
+                      //       } catch (e) {
+                      //         showTextToast("An unexpected error occurred");
+                      //       } finally {
+                      //         // 4. Stop loading even if error occurs
+                      //         if (mounted) {
+                      //           setState(() => _isLoading = false);
+                      //         }
+                      //       }
+                      //     } else {
+                      //       showTextToast("Please enter the 6-digit OTP");
+                      //     }
+                      //   },
+                      : () {
                           if (otp.length == 6) {
-                            setState(() => _isLoading = true);
-                            try {
-                              final PhoneAuthCredential credential =
-                                  PhoneAuthProvider.credential(
-                                    verificationId: _vId,
-                                    smsCode: otp,
-                                  );
-
-                              final userCredential = await FirebaseAuth.instance
-                                  .signInWithCredential(credential);
-
-                              if (userCredential.user != null) {
-                                Navigator.of(context).pop();
-                                showTextToast("Login Successful!");
-                              }
-                            } on FirebaseAuthException catch (e) {
-                              // 3. Handle errors properly
-                              showTextToast("Error: ${e.message}");
-                            } catch (e) {
-                              showTextToast("An unexpected error occurred");
-                            } finally {
-                              // 4. Stop loading even if error occurs
-                              if (mounted) {
-                                setState(() => _isLoading = false);
-                              }
-                            }
+                            _verifyOtpAndLogin(); // 👈 Call the new function
                           } else {
                             showTextToast("Please enter the 6-digit OTP");
                           }
                         },
+
                   child: _isLoading
                       ? const SizedBox(
                           height: 25,

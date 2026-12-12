@@ -526,12 +526,11 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
                             if (index == 0) {
                               // Already on Home, do nothing
                             } else if (index == 1) {
-                              Navigator.of(context).pushAndRemoveUntil(
+                              Navigator.of(context).pushReplacement(
                                 MaterialPageRoute(
                                   builder: (context) =>
                                       const DispensedPrescriptionsScreen(),
                                 ),
-                                (route) => false,
                               );
                             } else if (index == 2) {
                               Navigator.of(context, rootNavigator: true).push(

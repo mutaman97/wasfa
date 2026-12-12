@@ -6,13 +6,55 @@ import 'package:erx/widgets/background_bubbles.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class SignupScreen extends StatelessWidget {
-  SignupScreen({Key? key}) : super(key: key);
+  final String phoneNo;
+
+  SignupScreen({Key? key, required this.phoneNo}) : super(key: key);
 
   final TextEditingController _nameController = TextEditingController();
+
+  Future<void> _onNextPressed(BuildContext context) async {
+    // 1. Read role from the ID token's custom claim — no SharedPreferences
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    final idTokenResult = await user.getIdTokenResult(false);
+    final String? userType = idTokenResult.claims?['role'] as String?;
+
+    if (userType == null || userType.isEmpty) {
+      // No role claim — shouldn't happen here, but guard anyway
+      return;
+    }
+
+    // 2. Write the base profile (name + phone) with merge
+    await FirebaseFirestore.instance.collection(userType).doc(phoneNo).set({
+      'name': _nameController.text,
+      'phoneNo': phoneNo,
+    }, SetOptions(merge: true));
+
+    if (!context.mounted) return;
+
+    // 3. Navigate based on role
+    if (userType == 'doctor') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => DoctorQualificationScreen(
+            name: _nameController.text,
+            phoneNo: phoneNo,
+          ),
+        ),
+      );
+    } else if (userType == 'pharmacist') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PharmacyDetailsScreen(name: _nameController.text),
+        ),
+      );
+    }
+    // patient / assistant: RoleRouter rebuilds from the Firestore stream
+    // and routes to home automatically — no explicit navigation needed.
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +73,7 @@ class SignupScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 20.0),
                 child: Text(
                   "Tell us your name",
-                  style: GoogleFonts.nunito(
+                  style: GoogleFonts.notoKufiArabic(
                     fontSize: 25,
                     color: ColorPalette.honeyDew,
                   ),
@@ -74,43 +116,7 @@ class SignupScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(50),
                   ),
                   color: ColorPalette.malachiteGreen,
-                  onPressed: () {
-                    final String _phoneNo =
-                        FirebaseAuth.instance.currentUser!.phoneNumber!;
-                    final String? _userType = Provider.of<SharedPreferences>(
-                      context,
-                      listen: false,
-                    ).getString('userType');
-                    if (_userType == "patient" || _userType == "assistant") {
-                      FirebaseFirestore.instance
-                          .collection(_userType!)
-                          .doc(_phoneNo)
-                          .set({
-                            "name": _nameController.text,
-                            "phoneNo": _phoneNo,
-                          });
-                    } else if (_userType == "doctor") {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) {
-                            return DoctorQualificationScreen(
-                              name: _nameController.text,
-                            );
-                          },
-                        ),
-                      );
-                    } else if (_userType == "pharmacist") {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) {
-                            return PharmacyDetailsScreen(
-                              name: _nameController.text,
-                            );
-                          },
-                        ),
-                      );
-                    }
-                  },
+                  onPressed: () => _onNextPressed(context),
                   child: Text(
                     "Next",
                     style: GoogleFonts.nunito(
