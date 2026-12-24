@@ -4,8 +4,8 @@ import 'package:erx/screens/doctor/doctor_patients_screen.dart';
 import 'package:erx/screens/drug/drug_interactions_screen.dart';
 import 'package:erx/screens/pharmacist/dispensed_prescriptions_screen.dart';
 import 'package:erx/screens/pharmacist/pharmacist_home_screen.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:erx/utils/svg_strings.dart';
-import 'package:erx/utils/toast.dart';
 import 'package:erx/widgets/pharmacist_bottom_nav_bar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -334,8 +334,10 @@ class PharmacistProfileScreen extends StatelessWidget {
                                           onPressed: () async {
                                             // await FirebaseAuth.instance
                                             //     .signOut();
-                                            showTextToast(
+                                            showAppSnack(
+                                              context,
                                               "You Cannot delete your account!",
+                                              type: SnackType.warning,
                                             );
                                           },
                                           icon: const Icon(

@@ -1,21 +1,14 @@
-import 'dart:convert'; // Add this
+import 'dart:async';
+import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:erx/screens/assistant/assistant_home_screen.dart';
-import 'package:erx/screens/auth/signup_screen.dart';
-import 'package:erx/screens/auth/user_type_screen.dart';
-import 'package:erx/screens/patient/patient_home_screen.dart';
-import 'package:erx/screens/pharmacist/pharmacist_home_screen.dart';
-import 'package:http/http.dart' as http; // Add this
-import 'package:erx/screens/doctor/doctor_home_screen.dart';
-import 'package:erx/utils/color_palette.dart';
-import 'package:erx/utils/toast.dart';
+import 'package:erx/app/app_theme.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:erx/widgets/background_bubbles.dart';
 import 'package:erx/widgets/otp_text_field.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 
 class OtpScreen extends StatefulWidget {
   final String phoneNo;
@@ -25,60 +18,79 @@ class OtpScreen extends StatefulWidget {
   _OtpScreenState createState() => _OtpScreenState();
 }
 
-class _OtpScreenState() extends State<OtpScreen> {
+class _OtpScreenState extends State<OtpScreen> {
+  static const int _otpLength = 4; // match the 4-box mockup
+  static const int _resendCooldown = 60;
+
+  // Mockup palette (white/green)
+  static const Color _green = Color(0xFF2BB673);
+  static const Color _boxBg = Color(0xFFE9F7F0);
+
   String otp = '';
   bool _isLoading = false;
+  bool _isResending = false;
 
-  // Future _sendCode() async {
-  //   FirebaseAuth.instance.verifyPhoneNumber(
-  //     phoneNumber: "+971${widget.phoneNo}",
-  //     verificationCompleted: (PhoneAuthCredential credential) async {
-  //       // ANDROID ONLY!
+  Timer? _timer;
+  int _secondsLeft = _resendCooldown;
+  bool _canResend = false;
 
-  //       // Sign the user in (or link) with the auto-generated credential
-  //       await FirebaseAuth.instance.signInWithCredential(credential).then((
-  //         value,
-  //       ) async {
-  //         if (value.user != null) {
-  //           // Force refresh token for auto-retrieval
-  //           await FirebaseAuth.instance.currentUser?.getIdToken(true);
-  //           if (mounted) {
-  //             // Navigate forward instead of popping back
-  //             Navigator.of(context).pushAndRemoveUntil(
-  //               MaterialPageRoute(
-  //                 builder: (context) => const DoctorHomeScreen(),
-  //               ),
-  //               (route) => false,
-  //             );
-  //             showTopRightToast(context, "Login Successful!");
-  //           }
-  //         }
-  //       });
-  //     },
-  //     verificationFailed: (FirebaseAuthException e) {
-  //       if (e.code == 'invalid-phone-number') {
-  //         showTextToast("Invalid phone number");
-  //       } else {
-  //         showTextToast("Verification failed: ${e.message}");
-  //       }
-  //     },
-  //     codeSent: (String verificationId, int? resendToken) async {
-  //       _vId = verificationId;
-  //     },
-  //     codeAutoRetrievalTimeout: (String verificationId) {
-  //       // Auto-resolution timed out...
-  //     },
-  //   );
-  // }
+  @override
+  void initState() {
+    super.initState();
+    _startResendTimer();
+  }
 
-  // @override
-  // void initState() {
-  //   _sendCode();
-  //   super.initState();
-  // }
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
-  // 🛑 The _sendCode() function is REMOVED.
-  // The OTP was already sent by the LoginScreen calling NestJS.
+  void _startResendTimer() {
+    _timer?.cancel();
+    setState(() {
+      _secondsLeft = _resendCooldown;
+      _canResend = false;
+    });
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) return;
+      setState(() {
+        if (_secondsLeft > 0) {
+          _secondsLeft--;
+        } else {
+          _canResend = true;
+          t.cancel();
+        }
+      });
+    });
+  }
+
+  Future<void> _resendCode() async {
+    if (!_canResend || _isResending) return;
+    setState(() => _isResending = true);
+
+    try {
+      final response = await http.post(
+        Uri.parse('https://wasfa.ozone-ac.com/auth/send-otp'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'phone': widget.phoneNo}),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _startResendTimer();
+        setState(() => otp = '');
+        showAppSnack(context, "Code resent", type: SnackType.success);
+      } else {
+        showAppSnack(context, "Failed to resend code", type: SnackType.warning);
+      }
+    } catch (e) {
+      showAppSnack(context, "Error: $e", type: SnackType.danger);
+    } finally {
+      if (mounted) setState(() => _isResending = false);
+    }
+  }
 
   Future<void> _verifyOtpAndLogin() async {
     setState(() => _isLoading = true);
@@ -101,7 +113,7 @@ class _OtpScreenState() extends State<OtpScreen> {
 
         if (userCredential.user != null) {
           if (mounted) {
-            showTopRightToast(context, "Login Successful!");
+            showAppSnack(context, "Login Successful!", type: SnackType.success);
             // AuthHandler listens to authStateChanges and will swap the tree
             // to RoleRouter → routes to the correct screen based on the role
             // claim (or UserTypeScreen if no claim yet).
@@ -111,135 +123,209 @@ class _OtpScreenState() extends State<OtpScreen> {
       } else {
         final Map<String, dynamic> errorData =
             jsonDecode(response.body) as Map<String, dynamic>;
-        showTextToast(errorData['message']?.toString() ?? "Invalid OTP");
+        showAppSnack(
+          context,
+          errorData['message']?.toString() ?? "Invalid OTP",
+          type: SnackType.warning,
+        );
       }
     } catch (e) {
-      showTextToast("Error: $e");
+      showAppSnack(context, "Error: $e", type: SnackType.danger);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
+  void _submit() {
+    if (otp.length == _otpLength) {
+      _verifyOtpAndLogin();
+    } else {
+      showAppSnack(context, "Please enter the $_otpLength-digit OTP");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      resizeToAvoidBottomInset: false,
-      backgroundColor: ColorPalette.chineseBlack,
+      resizeToAvoidBottomInset: true,
+      backgroundColor: colors.backgroundColor,
       body: Stack(
         children: [
           const BackgroundBubbles(),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 75),
-              const Expanded(child: SizedBox()),
-              Padding(
-                padding: const EdgeInsets.only(left: 20.0),
-                child: Text(
-                  "Enter OTP",
-                  style: GoogleFonts.nunito(
-                    fontSize: 25,
-                    color: ColorPalette.honeyDew,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(15.0),
-                child: OTPTextField(
-                  fieldStyle: FieldStyle.box,
-                  otpFieldStyle: OtpFieldStyle(
-                    borderColor: ColorPalette.coolGrey,
-                    enabledBorderColor: ColorPalette.coolGrey,
-                    focusBorderColor: ColorPalette.malachiteGreen,
-                  ),
-                  fieldWidth: 45,
-                  // margin: EdgeInsets.zero,
-                  outlineBorderRadius: 14,
-                  length: 6,
-                  width: double.infinity,
-                  style: GoogleFonts.nunito(
-                    fontSize: 20,
-                    color: ColorPalette.honeyDew,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textFieldAlignment: MainAxisAlignment.spaceAround,
-                  onCompleted: (value) {
-                    otp = value;
-                  },
-                ),
-              ),
-              const Expanded(child: SizedBox()),
-              Center(
-                child: MaterialButton(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 40,
-                    vertical: 8,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(50),
-                  ),
-                  color: ColorPalette.malachiteGreen,
-                  onPressed: _isLoading
-                      ? null
-                      // : () async {
-                      //     if (otp.length == 6) {
-                      //       setState(() => _isLoading = true);
-                      //       try {
-                      //         final PhoneAuthCredential credential =
-                      //             PhoneAuthProvider.credential(
-                      //               verificationId: _vId,
-                      //               smsCode: otp,
-                      //             );
-                      //         final userCredential = await FirebaseAuth.instance
-                      //             .signInWithCredential(credential);
-                      //         if (userCredential.user != null) {
-                      //           Navigator.of(context).pop();
-                      //           showTextToast("Login Successful!");
-                      //         }
-                      //       } on FirebaseAuthException catch (e) {
-                      //         // 3. Handle errors properly
-                      //         showTextToast("Error: ${e.message}");
-                      //       } catch (e) {
-                      //         showTextToast("An unexpected error occurred");
-                      //       } finally {
-                      //         // 4. Stop loading even if error occurs
-                      //         if (mounted) {
-                      //           setState(() => _isLoading = false);
-                      //         }
-                      //       }
-                      //     } else {
-                      //       showTextToast("Please enter the 6-digit OTP");
-                      //     }
-                      //   },
-                      : () {
-                          if (otp.length == 6) {
-                            _verifyOtpAndLogin(); // 👈 Call the new function
-                          } else {
-                            showTextToast("Please enter the 6-digit OTP");
-                          }
-                        },
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final media = MediaQuery.of(context);
+                final keyboardInset = media.viewInsets.bottom;
 
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 25,
-                          width: 25,
-                          child: CircularProgressIndicator(
-                            color: ColorPalette.chineseBlack,
-                            strokeWidth: 2.5,
-                          ),
-                        )
-                      : Text(
-                          "Next",
-                          style: GoogleFonts.nunito(
-                            fontSize: 25,
-                            color: ColorPalette.chineseBlack,
-                            fontWeight: FontWeight.bold,
+                // The LayoutBuilder gives us the exact available height of the
+                // visible viewport (already accounting for the keyboard because
+                // Scaffold resizes with resizeToAvoidBottomInset: true).
+                // We subtract our own scroll padding so the ConstrainedBox's
+                // minHeight matches the *visible* content area exactly.
+                const double topPad = 80;
+                const double bottomPad = 24;
+                final double minContentHeight =
+                    (constraints.maxHeight - topPad - bottomPad).clamp(
+                      0.0,
+                      double.infinity,
+                    );
+
+                return SingleChildScrollView(
+                  padding: EdgeInsets.only(
+                    left: 24,
+                    right: 24,
+                    top: topPad,
+                    bottom: keyboardInset + bottomPad,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: minContentHeight),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Title
+                        Center(
+                          child: Text(
+                            "Enter verification code",
+                            style: GoogleFonts.notoKufiArabic(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              color: colors.textDefaultColor,
+                            ),
                           ),
                         ),
-                ),
-              ),
-              const SizedBox(height: 75),
-            ],
+                        const SizedBox(height: 18),
+
+                        // Subtitle with phone number
+                        Text(
+                          "Please verify your account by entering the code sent to ${widget.phoneNo}",
+                          style: GoogleFonts.notoKufiArabic(
+                            fontSize: 14,
+                            color: colors.textLightColor,
+                            height: 1.4,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+
+                        // OTP boxes
+                        OTPTextField(
+                          fieldStyle: FieldStyle.box,
+                          otpFieldStyle: OtpFieldStyle(
+                            backgroundColor: colors.inputGrey,
+                            borderColor: colors.borderColor,
+                            enabledBorderColor: colors.borderColor,
+                            focusBorderColor: colors.territoryColor,
+                          ),
+                          fieldWidth: 50,
+                          outlineBorderRadius: 12,
+                          length: _otpLength,
+                          width: double.infinity,
+                          style: GoogleFonts.nunito(
+                            fontSize: 18,
+                            color: colors.blackColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          textFieldAlignment: MainAxisAlignment.center,
+                          onChanged: (value) => otp = value,
+                          onCompleted: (value) {
+                            otp = value;
+                            _submit();
+                          },
+                        ),
+                        const SizedBox(height: 26),
+
+                        // Resend row
+                        Center(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                "Did not receive code? ",
+                                style: GoogleFonts.nunito(
+                                  fontSize: 13,
+                                  color: colors.textLightColor,
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: _canResend && !_isResending
+                                    ? _resendCode
+                                    : null,
+                                child: _isResending
+                                    ? SizedBox(
+                                        height: 14,
+                                        width: 14,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: colors.territoryColor,
+                                        ),
+                                      )
+                                    : Text(
+                                        _canResend
+                                            ? "Resend"
+                                            : "Resend in ${_secondsLeft}s",
+                                        style: GoogleFonts.notoKufiArabic(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: _canResend
+                                              ? _green
+                                              : colors.textLightColor
+                                                    .withValues(alpha: 0.4),
+                                          decoration: _canResend
+                                              ? TextDecoration.underline
+                                              : TextDecoration.none,
+                                        ),
+                                      ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // Spacer absorbs leftover vertical space and pushes the
+                        // button to the bottom when there's room. It collapses to
+                        // 0 when the keyboard shrinks the available height.
+                        const SizedBox(height: 44),
+
+                        // Next button
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: colors.territoryColor,
+                              foregroundColor: colors.onPrimary,
+                              elevation: 0,
+                              minimumSize: const Size(double.infinity, 52),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(26),
+                              ),
+                            ),
+                            onPressed: _isLoading ? null : _submit,
+                            child: _isLoading
+                                ? const SizedBox(
+                                    height: 22,
+                                    width: 22,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2.2,
+                                    ),
+                                  )
+                                : Text(
+                                    "Next",
+                                    style: GoogleFonts.nunito(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),

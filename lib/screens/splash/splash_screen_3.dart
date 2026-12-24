@@ -1,9 +1,10 @@
+import 'package:erx/app/app_theme.dart';
 import 'package:erx/handlers/auth_handler.dart';
 import 'package:erx/models/onboard_page_model.dart';
 import 'package:erx/screens/onboarding_screen.dart';
 import 'package:erx/services/database_service.dart';
-import 'package:erx/utils/color_palette.dart';
 import 'package:erx/utils/svg_strings.dart';
+import 'package:erx/widgets/background_bubbles.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -18,6 +19,8 @@ class SplashScreen3 extends StatefulWidget {
 
 class _SplashScreen3State extends State<SplashScreen3> {
   bool _showLoading = false;
+  double? _progress; // null → indeterminate
+  String _status = '';
 
   @override
   void initState() {
@@ -26,33 +29,69 @@ class _SplashScreen3State extends State<SplashScreen3> {
   }
 
   Future<void> _prepareAndNavigate() async {
-    // After the splash timer, if DB still not ready, show a spinner
+    // After the splash timer, show the loading panel if DB is not ready yet.
     Future.delayed(const Duration(milliseconds: 1100), () {
-      if (mounted && DatabaseService.isInitialized == false) {
+      if (mounted && !DatabaseService.isInitialized) {
         setState(() => _showLoading = true);
       }
     });
 
-    // Wait for both the splash timer AND database initialization.
-    // Whichever takes longer determines when we navigate.
-    await Future.wait([
-      DatabaseService.initialize(),
-      Future.delayed(const Duration(milliseconds: 1100)),
-    ]);
+    try {
+      await Future.wait([
+        DatabaseService.initialize(
+          onProgress: (fraction, message) {
+            if (!mounted) return;
+            setState(() {
+              _progress = fraction;
+              _status = message;
+              _showLoading = true;
+            });
+          },
+        ),
+        Future.delayed(const Duration(milliseconds: 1100)),
+      ]);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _showLoading = false;
+        _status = '';
+      });
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AlertDialog(
+          title: const Text('Could not load database'),
+          content: Text(
+            'Please check your internet connection and try again.\n\n$e',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                _prepareAndNavigate();
+              },
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
 
     if (!mounted) return;
-
-    if (!mounted) return;
-    Navigator.of(context).pop(true); // pop the splash chain back to AuthHandler
+    Navigator.of(context).pop(true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: ColorPalette.chineseBlack,
+      backgroundColor: colors.backgroundColor,
       body: Stack(
         children: [
-          // 1. Logo + hero text — stays centered
+          const BackgroundBubbles(),
+          // Logo + hero text
           Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -84,7 +123,7 @@ class _SplashScreen3State extends State<SplashScreen3> {
                           child: Text(
                             "wasfa",
                             style: GoogleFonts.nunito(
-                              color: ColorPalette.honeyDew,
+                              color: colors.textDefaultColor,
                               fontSize: 48,
                               fontWeight: FontWeight.w800,
                             ),
@@ -101,7 +140,7 @@ class _SplashScreen3State extends State<SplashScreen3> {
                     child: Text(
                       "Sudan's first ever e-prescription app",
                       style: GoogleFonts.nunito(
-                        color: ColorPalette.honeyDew,
+                        color: colors.textDefaultColor,
                         fontSize: 16,
                       ),
                     ),
@@ -111,29 +150,59 @@ class _SplashScreen3State extends State<SplashScreen3> {
             ),
           ),
 
-          // 2. Loading indicator — pinned to bottom center
+          // Loading panel with progress bar
           if (_showLoading)
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 60, // distance from bottom edge
+            Positioned(
+              left: 32,
+              right: 32,
+              bottom: 60,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: ColorPalette.malachiteGreen,
+                  // Determinate bar when we have a fraction, spinner otherwise
+                  if (_progress == null)
+                    SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.territoryColor,
+                      ),
+                    )
+                  else
+                    Column(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: _progress,
+                            minHeight: 6,
+                            backgroundColor: colors.territoryColor.withValues(
+                              alpha: 0.15,
+                            ),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              colors.territoryColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${(_progress! * 100).round()}%',
+                          style: TextStyle(
+                            color: colors.textLightColor,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  SizedBox(height: 12),
+                  const SizedBox(height: 12),
                   Text(
-                    "Setting things up for the first time...\nThis may take a moment.",
+                    _status.isEmpty
+                        ? "Setting things up for the first time...\nThis may take a moment."
+                        : _status,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white70,
+                      color: colors.textLightColor,
                       fontSize: 13,
                       height: 1.4,
                     ),

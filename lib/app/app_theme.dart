@@ -11,6 +11,8 @@ const Color territoryColor_ = Color(0xff5ADD83);
 const Color forthColor_ = Color(0xffFA6E53);
 const Color _backgroundColor = primaryColor_;
 const Color textDarkColor = Color(0xFF000000);
+const Color inputGreyLight = Color(0xFFEDEDED);
+
 Color lightTextColor = const Color(0xFF000000).withValues(alpha: 0.5);
 Color widgetsBorderColorLight = const Color(0xffEEEEEE).withValues(alpha: 0.5);
 
@@ -22,8 +24,10 @@ Color deactivateColorLight = const Color(0xff7F7F7F);
 const Color forthColorDark = Color(0xffFA6E53);
 Color backgroundColorDark = primaryColorDark;
 const Color textColorDarkTheme = Color(0xffFDFDFD);
+const Color inputGreyDark = Color(0xFFEDEDED);
+
 Color lightTextColorDarkTheme = const Color(0xffFDFDFD).withValues(alpha: 0.3);
-Color widgetsBorderColorDark = const Color(0x1aFDFDFD);
+Color widgetsBorderColorDark = const Color(0xFFD9D9D9);
 
 // Message & Status Colors
 const Color errorMessageColor = Color.fromARGB(255, 166, 4, 4);
@@ -91,7 +95,12 @@ extension ColorPrefs on ColorScheme {
   Color get borderColor => _getColor(
     brightness,
     lightColor: widgetsBorderColorLight,
-    darkColor: secondaryColorDark.withValues(alpha: 0.2),
+    darkColor: widgetsBorderColorDark,
+  );
+  Color get inputGrey => _getColor(
+    brightness,
+    lightColor: inputGreyLight,
+    darkColor: inputGreyDark,
   );
   Color get inverseThemeColor => _getColor(
     brightness,
@@ -99,6 +108,7 @@ extension ColorPrefs on ColorScheme {
     darkColor: secondaryColor_,
   );
   Color get blackColor => Colors.black;
+  Color get whiteColor => Colors.white;
 }
 
 // --- THEME DATA ---

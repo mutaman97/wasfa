@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:erx/utils/color_palette.dart';
-import 'package:erx/utils/toast.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -139,7 +139,7 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
                           "doctorName": _docName,
                           "hospital": _hospitalNameController.text,
                           "dateTime": DateTime.now(),
-                          "patientPhone": "971${_patientNumberController.text}",
+                          "patientPhone": "249${_patientNumberController.text}",
                           "patient": {
                             "name": _patientNameController.text,
                             "age": _ageController.text,
@@ -156,7 +156,11 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
                           "followUp": _followUpController.text,
                         })
                         .then((value) {
-                          showTextToast("Prescription added successfully");
+                          showAppSnack(
+                            context,
+                            "Prescription added successfully",
+                            type: SnackType.success,
+                          );
                           Navigator.of(context).pop();
                         });
                   },

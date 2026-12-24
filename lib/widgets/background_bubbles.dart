@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:erx/utils/color_palette.dart';
+import 'package:erx/app/app_theme.dart';
 import 'package:erx/utils/svg_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -10,6 +10,8 @@ class BackgroundBubbles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Stack(
       children: [
         Positioned(
@@ -23,17 +25,10 @@ class BackgroundBubbles extends StatelessWidget {
           child: SvgPicture.string(SvgStrings.rightBlob),
         ),
         BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: 30,
-            sigmaY: 30,
-          ),
-          child: Container(
-            color: ColorPalette.charlestonGreen.withValues(alpha: 0.3),
-          ),
+          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+          child: Container(color: colors.secondaryColor.withValues(alpha: 0.3)),
         ),
-        Container(
-          color: const Color.fromARGB(255, 15, 18, 24).withValues(alpha: 0.7),
-        ),
+        Container(color: colors.primaryColor.withValues(alpha: 0.6)),
       ],
     );
   }

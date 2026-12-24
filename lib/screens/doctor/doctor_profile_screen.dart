@@ -3,8 +3,8 @@ import 'package:erx/app/app_theme.dart';
 import 'package:erx/screens/doctor/doctor_home_screen.dart';
 import 'package:erx/screens/doctor/doctor_patients_screen.dart';
 import 'package:erx/screens/drug/drug_interactions_screen.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:erx/utils/svg_strings.dart';
-import 'package:erx/utils/toast.dart';
 import 'package:erx/widgets/doctor_bottom_nav_bar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -337,7 +337,11 @@ class DoctorProfileScreen extends StatelessWidget {
                                             Navigator.of(context).popUntil(
                                               (route) => route.isFirst,
                                             );
-                                            showTextToast("Logout Success!");
+                                            // showAppSnack(
+                                            //   context,
+                                            //   "Logout Success!",
+                                            //   type: SnackType.success,
+                                            // );
                                           },
                                           icon: const Icon(
                                             Icons.logout,
@@ -374,7 +378,8 @@ class DoctorProfileScreen extends StatelessWidget {
                                           onPressed: () async {
                                             // await FirebaseAuth.instance
                                             //     .signOut();
-                                            showTextToast(
+                                            showAppSnack(
+                                              context,
                                               "You Cannot delete your account!",
                                             );
                                           },

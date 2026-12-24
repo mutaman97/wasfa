@@ -5,9 +5,7 @@ import 'package:erx/screens/doctor/doctor_patients_screen.dart';
 import 'package:erx/screens/doctor/doctor_profile_screen.dart';
 import 'package:erx/screens/doctor/new_prescription_screen.dart';
 import 'package:erx/screens/drug/drug_interactions_screen.dart';
-import 'package:erx/utils/color_palette.dart';
 import 'package:erx/utils/svg_strings.dart';
-import 'package:erx/utils/toast.dart';
 import 'package:erx/widgets/doctor_bottom_nav_bar.dart';
 import 'package:erx/widgets/drawers/doctor_drawer.dart';
 import 'package:erx/widgets/prescription_card.dart';
@@ -16,8 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class DoctorHomeScreen extends StatelessWidget {
   const DoctorHomeScreen({Key? key}) : super(key: key);
@@ -37,7 +33,7 @@ class DoctorHomeScreen extends StatelessWidget {
           isEqualTo: FirebaseAuth.instance.currentUser!.phoneNumber,
         )
         .orderBy('dateTime', descending: true)
-        .snapshots();
+        .snapshots(includeMetadataChanges: true);
     final _searchController = TextEditingController();
 
     final f = DateFormat('yyyy-MM-dd');
@@ -253,9 +249,28 @@ class DoctorHomeScreen extends StatelessWidget {
                                               final doc = snapshot
                                                   .data!
                                                   .docs[index - 1];
-                                              final data =
-                                                  doc.data()
-                                                      as Map<String, dynamic>;
+                                              final data = doc.data();
+
+                                              // Determine if there are pending local writes
+                                              final bool isPendingSync =
+                                                  doc.metadata.hasPendingWrites;
+
+                                              // Safely retrieve dateTime
+                                              final rawDateTime =
+                                                  data['dateTime'];
+                                              String prescriptionDate;
+
+                                              if (rawDateTime is Timestamp) {
+                                                prescriptionDate = f.format(
+                                                  rawDateTime.toDate(),
+                                                );
+                                              } else if (isPendingSync) {
+                                                prescriptionDate = 'Pending sync'; // Or use your localized text
+                                              } else {
+                                                prescriptionDate =
+                                                    ''; // Or 'N/A'
+                                              }
+
                                               final patientData =
                                                   data['patient']
                                                       as Map<
@@ -281,11 +296,8 @@ class DoctorHomeScreen extends StatelessWidget {
                                                     data['hospital']
                                                         as String? ??
                                                     'Unknown Hospital',
-                                                prescriptionDate: f.format(
-                                                  (data['dateTime']
-                                                          as Timestamp)
-                                                      .toDate(),
-                                                ),
+                                                prescriptionDate:
+                                                    prescriptionDate,
                                                 followUpDate:
                                                     data['followUp'] as String?,
                                                 patientName:
@@ -416,7 +428,7 @@ class DoctorHomeScreen extends StatelessWidget {
                               Navigator.of(context).pushReplacement(
                                 MaterialPageRoute(
                                   builder: (context) =>
-                                      const DoctorHomeScreen(),
+                                      const DoctorPatientsScreen(),
                                 ),
                               );
                             } else if (index == 2) {

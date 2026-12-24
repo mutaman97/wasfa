@@ -11,7 +11,7 @@ class AppThemeCubit extends Cubit<AppTheme> {
   // Load the saved theme when the app starts
   Future<void> _loadTheme() async {
     final prefs = await SharedPreferences.getInstance();
-    final isDark = prefs.getBool('isDarkMode') ?? false;
+    final isDark = prefs.getBool('isDarkMode') ?? true;
     emit(isDark ? AppTheme.dark : AppTheme.light);
   }
 

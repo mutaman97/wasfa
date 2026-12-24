@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:erx/utils/toast.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -127,9 +127,9 @@ class _EditPrescriptionScreenState extends State<EditPrescriptionScreen> {
     _weightController.text = (generalInfo['weight'] ?? '') as String;
     _bpController.text = (generalInfo['bp'] ?? '') as String;
 
-    // Strip the "971" prefix for editing
+    // Strip the "249" prefix for editing
     final phone = (data['patientPhone'] ?? '') as String;
-    _patientNumberController.text = phone.startsWith('971')
+    _patientNumberController.text = phone.startsWith('249')
         ? phone.substring(3)
         : phone;
 
@@ -197,7 +197,11 @@ class _EditPrescriptionScreenState extends State<EditPrescriptionScreen> {
   Future<void> _updatePrescription() async {
     if (_patientNameController.text.isEmpty ||
         _hospitalNameController.text.isEmpty) {
-      showTextToast("Please fill in Hospital Name and Patient Name");
+      showAppSnack(
+        context,
+        "Please fill in Hospital Name and Patient Name",
+        type: SnackType.warning,
+      );
       return;
     }
 
@@ -225,7 +229,7 @@ class _EditPrescriptionScreenState extends State<EditPrescriptionScreen> {
           .doc(widget.prescriptionId)
           .update({
             "hospital": _hospitalNameController.text,
-            "patientPhone": "971${_patientNumberController.text}",
+            "patientPhone": "249${_patientNumberController.text}",
             "patient": {
               "name": _patientNameController.text,
               "age": _ageController.text,
@@ -245,10 +249,10 @@ class _EditPrescriptionScreenState extends State<EditPrescriptionScreen> {
             // they belong to the original author and creation.
           });
 
-      showTextToast("Prescription updated successfully");
+      showAppSnack(context, "Prescription updated successfully");
       Navigator.of(context).pop(true); // return `true` so caller can refresh
     } catch (e) {
-      showTextToast("Error: ${e.toString()}");
+      showAppSnack(context, "Error: ${e.toString()}");
     } finally {
       setState(() => _isLoading = false);
     }
@@ -451,7 +455,7 @@ class _EditPrescriptionScreenState extends State<EditPrescriptionScreen> {
                 child: _buildTextField(
                   "Patient Phone",
                   _patientNumberController,
-                  "Exclude 971",
+                  "Exclude 249",
                   keyboardType: TextInputType.phone,
                 ),
               ),

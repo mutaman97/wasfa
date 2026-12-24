@@ -4,8 +4,8 @@ import 'dart:ui';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:erx/app/app_theme.dart';
 import 'package:erx/screens/doctor/edit_prescription_screen.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:erx/utils/svg_strings.dart';
-import 'package:erx/utils/toast.dart';
 import 'package:erx/widgets/glass_box.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -772,12 +772,20 @@ class _PrescriptionScreenState extends State<PrescriptionScreen> {
                             .delete();
 
                         if (mounted) {
-                          showTextToast("Prescription deleted successfully");
+                          showAppSnack(
+                            context,
+                            "Prescription deleted successfully",
+                            type: SnackType.success,
+                          );
                           Navigator.of(context).pop(true);
                         }
                       } catch (e) {
                         if (mounted) {
-                          showTextToast("Error deleting prescription: $e");
+                          showAppSnack(
+                            context,
+                            "Error deleting prescription: $e",
+                            type: SnackType.danger,
+                          );
                         }
                       }
                     }

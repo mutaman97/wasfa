@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:erx/utils/color_palette.dart';
+import 'package:erx/app/app_theme.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:erx/utils/svg_strings.dart';
-import 'package:erx/utils/toast.dart';
 import 'package:erx/widgets/background_bubbles.dart';
 import 'package:erx/widgets/user_type_tile.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -46,7 +46,11 @@ class _UserTypeScreenState extends State<UserTypeScreen> {
       // 1. Get a fresh ID token to authenticate the set-role call
       final idToken = await FirebaseAuth.instance.currentUser?.getIdToken();
       if (idToken == null) {
-        showTextToast("Session expired, please log in again");
+        showAppSnack(
+          context,
+          "Session expired, please log in again",
+          type: SnackType.warning,
+        );
         return;
       }
 
@@ -63,7 +67,11 @@ class _UserTypeScreenState extends State<UserTypeScreen> {
       if (response.statusCode != 200 && response.statusCode != 201) {
         final Map<String, dynamic> errorData =
             jsonDecode(response.body) as Map<String, dynamic>;
-        showTextToast(errorData['message']?.toString() ?? "Failed to set role");
+        showAppSnack(
+          context,
+          errorData['message']?.toString() ?? "Failed to set role",
+          type: SnackType.warning,
+        );
         return;
       }
 
@@ -79,7 +87,7 @@ class _UserTypeScreenState extends State<UserTypeScreen> {
       // 5. Continue to the next step
       widget.onComplete();
     } catch (e) {
-      showTextToast("Error: $e");
+      showAppSnack(context, "Error: $e", type: SnackType.danger);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -87,9 +95,11 @@ class _UserTypeScreenState extends State<UserTypeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      backgroundColor: ColorPalette.chineseBlack,
+      backgroundColor: colors.backgroundColor,
       body: Stack(
         children: [
           const BackgroundBubbles(),
@@ -102,9 +112,9 @@ class _UserTypeScreenState extends State<UserTypeScreen> {
                 Center(
                   child: Text(
                     "You are a",
-                    style: GoogleFonts.nunito(
+                    style: GoogleFonts.notoKufiArabic(
                       fontSize: 28,
-                      color: ColorPalette.honeyDew,
+                      color: colors.textDefaultColor,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -179,22 +189,22 @@ class _UserTypeScreenState extends State<UserTypeScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(50),
                     ),
-                    color: ColorPalette.malachiteGreen,
+                    color: colors.territoryColor,
                     onPressed: _isSaving ? null : _saveRoleAndContinue,
                     child: _isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             height: 25,
                             width: 25,
                             child: CircularProgressIndicator(
-                              color: ColorPalette.chineseBlack,
+                              color: colors.territoryColor,
                               strokeWidth: 2.5,
                             ),
                           )
                         : Text(
                             "Next",
-                            style: GoogleFonts.nunito(
+                            style: GoogleFonts.notoKufiArabic(
                               fontSize: 25,
-                              color: ColorPalette.chineseBlack,
+                              color: colors.whiteColor,
                               fontWeight: FontWeight.bold,
                             ),
                           ),

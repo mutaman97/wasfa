@@ -3,8 +3,8 @@ import 'package:erx/data/cubits/system/app_theme_cubit.dart';
 import 'package:erx/providers/locale_provider.dart';
 import 'package:erx/screens/pharmacist/pharmacist_profile_screen.dart';
 import 'package:erx/utils/color_palette.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:erx/utils/svg_strings.dart';
-import 'package:erx/utils/toast.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -257,23 +257,15 @@ class const PharmacistDrawer({Key? key}) extends StatelessWidget {
             //     listen: false,
             //   ).remove("userType");
             //   FirebaseAuth.instance.signOut().then((value) {
-            //     showTextToast("Logout Success!");
+            //     showAppSnack(context,"Logout Success!");
             //   });
             // },
 
             onTap: () async {
-              // 1. Get SharedPreferences directly (no Provider needed)
-              final prefs = await SharedPreferences.getInstance();
-              await prefs.remove("userType");
-
-              // 2. Sign out
               await FirebaseAuth.instance.signOut();
-
-              // 3. Show Toast
-              showTextToast("Logout Success!");
-
-              // 4. Note: The AuthHandler will automatically route the user
-              // back to the LoginScreen because it listens to authStateChanges.
+              if (!context.mounted) return;
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              // showAppSnack(context, "Logout Success!", type: SnackType.success);
             },
           ),
         ],

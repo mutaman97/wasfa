@@ -1,4 +1,4 @@
-import 'package:erx/utils/toast.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -22,7 +22,11 @@ class ErrorScreen extends StatelessWidget {
                   listen: false,
                 ).remove("userType");
                 FirebaseAuth.instance.signOut().then((value) {
-                  showTextToast("Logout Success!");
+                  showAppSnack(
+                    context,
+                    "Logout Success!",
+                    type: SnackType.success,
+                  );
                 });
               },
               icon: const Icon(Icons.power_settings_new),

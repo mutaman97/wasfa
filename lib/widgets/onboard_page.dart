@@ -1,20 +1,19 @@
+import 'package:erx/app/app_theme.dart';
 import 'package:erx/models/onboard_page_model.dart';
-import 'package:erx/utils/color_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lottie/lottie.dart';
 
 class OnBoardPage extends StatelessWidget {
-  const OnBoardPage({
-    Key? key,
-    required this.data,
-    this.onButtonClick,
-  }) : super(key: key);
+  const OnBoardPage({Key? key, required this.data, this.onButtonClick})
+    : super(key: key);
   final OnBoardPageModel data;
   final VoidCallback? onButtonClick;
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Column(
       children: [
         Expanded(
@@ -38,7 +37,7 @@ class OnBoardPage extends StatelessWidget {
                   data.title,
                   style: GoogleFonts.nunito(
                     fontSize: 24,
-                    color: ColorPalette.honeyDew,
+                    color: colors.textDefaultColor,
                   ),
                   textAlign: TextAlign.center,
                 ),

@@ -63,7 +63,7 @@ class _DrugInteractionsScreenState extends State<DrugInteractionsScreen> {
         return;
       }
       final rows = await DatabaseService.database.query(
-        'drug_names',
+        'drugs',
         columns: ['drugbank_id', 'name'],
         where: 'name LIKE ?',
         whereArgs: ['%$query%'],
@@ -118,7 +118,7 @@ class _DrugInteractionsScreenState extends State<DrugInteractionsScreen> {
       '''
     SELECT i.drugbank_id, i.target_drugbank_id, i.name AS target_name,
            i.description
-    FROM interactions i
+    FROM drug_interactions i
     WHERE i.drugbank_id IN ($placeholders)
       AND i.target_drugbank_id IN ($placeholders)
     ''',

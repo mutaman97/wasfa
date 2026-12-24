@@ -1,6 +1,8 @@
+import 'package:erx/app/app_theme.dart';
 import 'package:erx/screens/splash/splash_screen_3.dart';
 import 'package:erx/utils/color_palette.dart';
 import 'package:erx/utils/svg_strings.dart';
+import 'package:erx/widgets/background_bubbles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -29,10 +31,13 @@ class _SplashScreen2State extends State<SplashScreen2> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: ColorPalette.chineseBlack,
+      backgroundColor: colors.backgroundColor,
       body: Stack(
         children: [
+          const BackgroundBubbles(),
           Center(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -57,7 +62,7 @@ class _SplashScreen2State extends State<SplashScreen2> {
                     child: Text(
                       "wasfa",
                       style: GoogleFonts.nunito(
-                        color: ColorPalette.honeyDew,
+                        color: colors.textDefaultColor,
                         fontSize: 48,
                         fontWeight: FontWeight.w800,
                       ),
@@ -77,7 +82,7 @@ class _SplashScreen2State extends State<SplashScreen2> {
                   child: Text(
                     "Sudan's first ever e-prescription service",
                     style: GoogleFonts.nunito(
-                      color: ColorPalette.honeyDew.withValues(alpha: 0),
+                      color: colors.textDefaultColor.withValues(alpha: 0),
                       fontSize: 16,
                     ),
                   ),

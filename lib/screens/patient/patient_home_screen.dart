@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:erx/screens/patient/patient_profile_screen.dart';
 import 'package:erx/utils/color_palette.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:erx/utils/svg_strings.dart';
-import 'package:erx/utils/toast.dart';
 import 'package:erx/widgets/prescription_card.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -100,7 +100,11 @@ class PatientHomeScreen extends StatelessWidget {
                                     listen: false,
                                   ).remove("userType");
                                   FirebaseAuth.instance.signOut().then((value) {
-                                    showTextToast("Logout Success!");
+                                    showAppSnack(
+                                      context,
+                                      "Logout Success!",
+                                      type: SnackType.success,
+                                    );
                                     Navigator.of(context).pop();
                                   });
                                 },

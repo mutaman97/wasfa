@@ -1,6 +1,8 @@
+import 'package:erx/app/app_theme.dart';
 import 'package:erx/screens/splash/splash_screen_2.dart';
 import 'package:erx/utils/color_palette.dart';
 import 'package:erx/utils/svg_strings.dart';
+import 'package:erx/widgets/background_bubbles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -32,10 +34,13 @@ class _SplashScreen1State extends State<SplashScreen1> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      backgroundColor: ColorPalette.chineseBlack,
+      backgroundColor: colors.backgroundColor,
       body: Stack(
         children: [
+          const BackgroundBubbles(),
           Center(
             child: Hero(
               tag: "e",
@@ -55,7 +60,7 @@ class _SplashScreen1State extends State<SplashScreen1> {
                 child: Text(
                   "prescription",
                   style: GoogleFonts.nunito(
-                    color: ColorPalette.honeyDew.withValues(alpha: 0),
+                    color: colors.textDefaultColor.withValues(alpha: 0),
                     fontSize: 48,
                     fontWeight: FontWeight.w800,
                   ),

@@ -6,8 +6,8 @@ import 'package:erx/screens/pharmacist/dispensed_prescriptions_screen.dart';
 import 'package:erx/screens/pharmacist/pharmacist_profile_screen.dart';
 import 'package:erx/screens/prescription_screen.dart';
 import 'package:erx/utils/color_palette.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:erx/utils/svg_strings.dart';
-import 'package:erx/utils/toast.dart';
 import 'package:erx/widgets/drawers/pharmacist_drawer.dart';
 import 'package:erx/widgets/pharmacist_bottom_nav_bar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -49,7 +49,11 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
         .trim();
 
     if (cleanId.length != 8) {
-      showTextToast("Invalid ID format. Must be 8 characters.");
+      showAppSnack(
+        context,
+        "Invalid ID format. Must be 8 characters.",
+        type: SnackType.warning,
+      );
       return;
     }
 
@@ -63,7 +67,11 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
           .get();
 
       if (query.docs.isEmpty) {
-        showTextToast("Prescription not found.");
+        showAppSnack(
+          context,
+          "Prescription not found.",
+          type: SnackType.warning,
+        );
         return;
       }
 
@@ -104,7 +112,7 @@ class _PharmacistHomeScreenState extends State<PharmacistHomeScreen> {
         );
       }
     } catch (e) {
-      showTextToast("Error: $e");
+      showAppSnack(context, "Error: $e", type: SnackType.danger);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:erx/utils/toast.dart';
+import 'package:erx/utils/snackbar.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -85,9 +85,25 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
 
   // --- FIRESTORE SAVE LOGIC ---
   Future<void> _savePrescription() async {
+    final String docName =
+        FirebaseAuth.instance.currentUser?.displayName?.trim() ?? '';
+
+    if (docName.isEmpty) {
+      showAppSnack(
+        context,
+        "Doctor profile is not ready yet.",
+        type: SnackType.warning,
+      );
+      return;
+    }
+
     if (_patientNameController.text.isEmpty ||
         _hospitalNameController.text.isEmpty) {
-      showTextToast("Please fill in Hospital Name and Patient Name");
+      showAppSnack(
+        context,
+        "Please fill in Hospital Name and Patient Name",
+        type: SnackType.warning,
+      );
       return;
     }
 
@@ -95,16 +111,6 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
 
     try {
       final String docID = FirebaseAuth.instance.currentUser!.phoneNumber!;
-
-      // Fetch doctor's name from your 'doctor' collection
-      final doctorDoc = await FirebaseFirestore.instance
-          .collection("doctor")
-          .doc(docID)
-          .get();
-
-      final String docName = doctorDoc.exists
-          ? (doctorDoc.data()!["name"] as String? ?? "Unknown Doctor")
-          : "Unknown Doctor";
 
       // Format the medications list
       List<Map<String, String>> medications = drugRows
@@ -137,8 +143,9 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
         "doctorID": docID,
         "doctorName": docName,
         "hospital": _hospitalNameController.text,
-        "dateTime": FieldValue.serverTimestamp(),
-        "patientPhone": "971${_patientNumberController.text}",
+        "dateTime": Timestamp.now(), // local, for offline display/sort
+        // "dateTime": FieldValue.serverTimestamp(), // server, for audit
+        "patientPhone": "249${_patientNumberController.text}",
         "patient": {
           "name": _patientNameController.text,
           "age": _ageController.text,
@@ -156,10 +163,14 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
         "followUp": followUpText,
       });
 
-      showTextToast("Prescription added successfully");
+      showAppSnack(
+        context,
+        "Prescription added successfully",
+        type: SnackType.success,
+      );
       Navigator.of(context).pop();
     } catch (e) {
-      showTextToast("Error: ${e.toString()}");
+      showAppSnack(context, "Error: ${e.toString()}", type: SnackType.danger);
     } finally {
       setState(() => _isLoading = false);
     }
@@ -425,7 +436,7 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
           _buildTextField(
             "Patient Phone",
             _patientNumberController,
-            "Exclude 971",
+            "Exclude 249",
             keyboardType: TextInputType.phone,
           ),
           Row(
@@ -442,7 +453,7 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
                 child: _buildTextField(
                   "Patient Phone",
                   _patientNumberController,
-                  "Exclude 971",
+                  "Exclude 249",
                   keyboardType: TextInputType.phone,
                 ),
               ),

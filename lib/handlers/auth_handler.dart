@@ -1,6 +1,7 @@
 import 'package:erx/models/onboard_page_model.dart';
 import 'package:erx/screens/auth/login_screen.dart';
 import 'package:erx/screens/auth/role_router.dart';
+import 'package:erx/screens/auth/theme_selection_screen.dart';
 import 'package:erx/screens/onboarding_screen.dart';
 import 'package:erx/screens/splash/splash_screen_1.dart';
 import 'package:erx/utils/color_palette.dart';
@@ -19,6 +20,7 @@ class AuthHandler extends StatefulWidget {
 class _AuthHandlerState extends State<AuthHandler> {
   bool _splashDone = false;
   bool _onboardingDone = false;
+  bool _themeChosen = false;
   bool _flagLoaded = false;
 
   @override
@@ -40,6 +42,7 @@ class _AuthHandlerState extends State<AuthHandler> {
     if (!mounted) return;
     setState(() {
       _onboardingDone = prefs.getBool('onboarding_seen') ?? false;
+      _themeChosen = prefs.getBool('theme_chosen') ?? false;
       _flagLoaded = true;
     });
   }
@@ -63,6 +66,16 @@ class _AuthHandlerState extends State<AuthHandler> {
       return const Scaffold(
         backgroundColor: ColorPalette.chineseBlack,
         body: SizedBox.shrink(),
+      );
+    }
+
+    // theme picker, shown once, right before login
+    if (!_themeChosen) {
+      return ThemeSelectionScreen(
+        onComplete: () {
+          if (!mounted) return;
+          setState(() => _themeChosen = true);
+        },
       );
     }
 
