@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class LocaleProvider extends ChangeNotifier {
-  Locale _locale = const Locale('en'); // Default language
+  Locale _locale = const Locale('ar'); // Default language
 
   Locale get locale => _locale;
 
@@ -19,8 +19,5 @@ class LocaleProvider extends ChangeNotifier {
 
 // Helper class to list supported locales
 class L10n {
-  static final all = [
-    const Locale('en'),
-    const Locale('ar'),
-  ];
+  static final all = [const Locale('en'), const Locale('ar')];
 }

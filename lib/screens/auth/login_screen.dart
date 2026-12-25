@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:erx/app/app_localization.dart';
 import 'package:erx/app/app_theme.dart';
 import 'package:erx/screens/auth/otp_screen.dart';
 import 'package:erx/utils/snackbar.dart';
 import 'package:erx/widgets/background_bubbles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 
@@ -176,304 +178,332 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    return Localizations.override(
+      context: context,
+      locale: const Locale('en'),
+      delegates: const [
+        AppLocalization.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      child: Builder(
+        builder: (context) {
+          final colors = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      backgroundColor: colors.backgroundColor,
-      body: Stack(
-        children: [
-          const BackgroundBubbles(),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Spacer(flex: 3),
-                          Center(
-                            child: Text(
-                              'Sign in',
-                              style: GoogleFonts.nunito(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                color: colors.textDefaultColor,
-                              ),
-                            ),
+          return Scaffold(
+            backgroundColor: colors.backgroundColor,
+            body: Stack(
+              children: [
+                const BackgroundBubbles(),
+                SafeArea(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      return SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
                           ),
-                          const SizedBox(height: 28),
-
-                          // Phone row: [flag +249 ▾] [Phone number]
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              GestureDetector(
-                                onTap: _pickCountry,
-                                child: Container(
-                                  height: 52,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: colors.inputGrey,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        _countries.firstWhere(
-                                          (c) => c['code'] == _countryCode,
-                                          orElse: () => _countries.first,
-                                        )['flag']!,
-                                        style: const TextStyle(fontSize: 18),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        _countryCode,
-                                        style: GoogleFonts.nunito(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          color: colors.blackColor,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 2),
-                                      Icon(
-                                        Icons.arrow_drop_down,
-                                        color: colors.blackColor,
-                                        size: 20,
-                                      ),
-                                    ],
+                          child: IntrinsicHeight(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Spacer(flex: 3),
+                                Center(
+                                  child: Text(
+                                    'Sign in',
+                                    style: GoogleFonts.nunito(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w700,
+                                      color: colors.textDefaultColor,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
+                                const SizedBox(height: 28),
+
+                                // Phone row: [flag +249 ▾] [Phone number]
+                                Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Container(
-                                      height: 52,
-                                      decoration: BoxDecoration(
-                                        color: colors.inputGrey,
-                                        borderRadius: BorderRadius.circular(10),
-                                        border: _phoneError != null
-                                            ? Border.all(
-                                                color:
-                                                    SnackType.danger ==
-                                                        SnackType.danger
-                                                    ? const Color(0xFFE53935)
-                                                    : Colors.red,
-                                                width: 1.5,
-                                              )
-                                            : null,
-                                      ),
-                                      alignment: Alignment.centerLeft,
-                                      child: TextField(
-                                        controller: _phoneController,
-                                        keyboardType: TextInputType.phone,
-                                        textInputAction: TextInputAction.done,
-                                        maxLength: 9,
-                                        inputFormatters: [
-                                          FilteringTextInputFormatter
-                                              .digitsOnly,
-                                        ],
-                                        onChanged: (_) {
-                                          if (_phoneError != null) {
-                                            setState(() => _phoneError = null);
-                                          }
-                                        },
-                                        onSubmitted: (_) => _signIn(),
-                                        style: GoogleFonts.notoKufiArabic(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: colors.blackColor,
+                                    GestureDetector(
+                                      onTap: _pickCountry,
+                                      child: Container(
+                                        height: 52,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
                                         ),
-                                        decoration: InputDecoration(
-                                          hintText: '123456789',
-                                          hintStyle: GoogleFonts.nunito(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.w600,
-                                            color: colors.blackColor.withValues(
-                                              alpha: 0.3,
+                                        decoration: BoxDecoration(
+                                          color: colors.inputGrey,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              _countries.firstWhere(
+                                                (c) =>
+                                                    c['code'] == _countryCode,
+                                                orElse: () => _countries.first,
+                                              )['flag']!,
+                                              style: const TextStyle(
+                                                fontSize: 18,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              _countryCode,
+                                              style: GoogleFonts.nunito(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w700,
+                                                color: colors.blackColor,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 2),
+                                            Icon(
+                                              Icons.arrow_drop_down,
+                                              color: colors.blackColor,
+                                              size: 20,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Container(
+                                            height: 52,
+                                            decoration: BoxDecoration(
+                                              color: colors.inputGrey,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              border: _phoneError != null
+                                                  ? Border.all(
+                                                      color:
+                                                          SnackType.danger ==
+                                                              SnackType.danger
+                                                          ? const Color(
+                                                              0xFFE53935,
+                                                            )
+                                                          : Colors.red,
+                                                      width: 1.5,
+                                                    )
+                                                  : null,
+                                            ),
+                                            alignment: Alignment.centerLeft,
+                                            child: TextField(
+                                              controller: _phoneController,
+                                              keyboardType: TextInputType.phone,
+                                              textInputAction:
+                                                  TextInputAction.done,
+                                              maxLength: 9,
+                                              inputFormatters: [
+                                                FilteringTextInputFormatter
+                                                    .digitsOnly,
+                                              ],
+                                              onChanged: (_) {
+                                                if (_phoneError != null) {
+                                                  setState(
+                                                    () => _phoneError = null,
+                                                  );
+                                                }
+                                              },
+                                              onSubmitted: (_) => _signIn(),
+                                              style: GoogleFonts.notoKufiArabic(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                                color: colors.blackColor,
+                                              ),
+                                              decoration: InputDecoration(
+                                                hintText: '123456789',
+                                                hintStyle: GoogleFonts.nunito(
+                                                  fontSize: 15,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: colors.blackColor
+                                                      .withValues(alpha: 0.3),
+                                                ),
+                                                border: InputBorder.none,
+                                                isDense: true,
+                                                counterText: '', // hide the "0/10" counter
+                                                contentPadding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 14,
+                                                    ),
+                                              ),
                                             ),
                                           ),
-                                          border: InputBorder.none,
-                                          isDense: true,
-                                          counterText:
-                                              '', // hide the "0/10" counter
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                                horizontal: 14,
+                                          if (_phoneError != null)
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                top: 6,
+                                                left: 4,
                                               ),
-                                        ),
+                                              child: Text(
+                                                _phoneError!,
+                                                style: GoogleFonts.nunito(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: const Color(
+                                                    0xFFE53935,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
                                       ),
                                     ),
-                                    if (_phoneError != null)
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          top: 6,
-                                          left: 4,
-                                        ),
-                                        child: Text(
-                                          _phoneError!,
-                                          style: GoogleFonts.nunito(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: const Color(0xFFE53935),
-                                          ),
-                                        ),
-                                      ),
                                   ],
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 20),
+                                const SizedBox(height: 20),
 
-                          // Sign in button
-                          SizedBox(
-                            height: 52,
-                            child: ElevatedButton(
-                              onPressed: _isLoading ? null : _signIn,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: colors.territoryColor,
-                                foregroundColor: colors.onPrimary,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(26),
-                                ),
-                              ),
-                              child: _isLoading
-                                  ? const SizedBox(
-                                      height: 22,
-                                      width: 22,
-                                      child: CircularProgressIndicator(
-                                        color: Colors.white,
-                                        strokeWidth: 2.2,
+                                // Sign in button
+                                SizedBox(
+                                  height: 52,
+                                  child: ElevatedButton(
+                                    onPressed: _isLoading ? null : _signIn,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: colors.territoryColor,
+                                      foregroundColor: colors.onPrimary,
+                                      elevation: 0,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(26),
                                       ),
-                                    )
-                                  : Text(
-                                      'Sign in',
+                                    ),
+                                    child: _isLoading
+                                        ? const SizedBox(
+                                            height: 22,
+                                            width: 22,
+                                            child: CircularProgressIndicator(
+                                              color: Colors.white,
+                                              strokeWidth: 2.2,
+                                            ),
+                                          )
+                                        : Text(
+                                            'Sign in',
+                                            style: GoogleFonts.nunito(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                const SizedBox(height: 22),
+
+                                // OR divider
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Divider(color: colors.borderColor),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                      ),
+                                      child: Text(
+                                        'OR',
+                                        style: GoogleFonts.nunito(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w700,
+                                          color: colors.textDefaultColor,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Divider(color: colors.borderColor),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 18),
+
+                                // Social buttons
+                                _SocialButton(
+                                  label: 'Continue with Apple',
+                                  leading: const Icon(
+                                    Icons.apple,
+                                    color: Colors.black,
+                                    size: 24,
+                                  ),
+                                  onTap: () => _onSocial('Apple'),
+                                ),
+                                const SizedBox(height: 12),
+                                _SocialButton(
+                                  label: 'Continue with Google',
+                                  leading: const _GoogleGLogo(),
+                                  onTap: () => _onSocial('Google'),
+                                ),
+                                const SizedBox(height: 12),
+                                _SocialButton(
+                                  label: 'Continue with Facebook',
+                                  leading: const Icon(
+                                    Icons.facebook,
+                                    color: Color(0xFF1877F2),
+                                    size: 24,
+                                  ),
+                                  onTap: () => _onSocial('Facebook'),
+                                ),
+
+                                const Spacer(flex: 4),
+
+                                // Terms footer
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  child: Text.rich(
+                                    TextSpan(
                                       style: GoogleFonts.nunito(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
+                                        fontSize: 11,
+                                        color: colors.textLightColor,
+                                        height: 1.4,
                                       ),
+                                      children: [
+                                        const TextSpan(
+                                          text: 'If you are creating a new account, ',
+                                        ),
+                                        TextSpan(
+                                          text: 'Terms & Conditions',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            decoration:
+                                                TextDecoration.underline,
+                                            color: colors.textLightColor,
+                                          ),
+                                        ),
+                                        const TextSpan(text: ' and '),
+                                        TextSpan(
+                                          text: 'Privacy Policy',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            decoration:
+                                                TextDecoration.underline,
+                                            color: colors.textLightColor,
+                                          ),
+                                        ),
+                                        const TextSpan(
+                                          text: ' will apply. You can also set up your communication preferences',
+                                        ),
+                                      ],
                                     ),
-                            ),
-                          ),
-                          const SizedBox(height: 22),
-
-                          // OR divider
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Divider(color: colors.borderColor),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                child: Text(
-                                  'OR',
-                                  style: GoogleFonts.nunito(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: colors.textDefaultColor,
+                                    textAlign: TextAlign.center,
                                   ),
                                 ),
-                              ),
-                              Expanded(
-                                child: Divider(color: colors.borderColor),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-
-                          // Social buttons
-                          _SocialButton(
-                            label: 'Continue with Apple',
-                            leading: const Icon(
-                              Icons.apple,
-                              color: Colors.black,
-                              size: 24,
-                            ),
-                            onTap: () => _onSocial('Apple'),
-                          ),
-                          const SizedBox(height: 12),
-                          _SocialButton(
-                            label: 'Continue with Google',
-                            leading: const _GoogleGLogo(),
-                            onTap: () => _onSocial('Google'),
-                          ),
-                          const SizedBox(height: 12),
-                          _SocialButton(
-                            label: 'Continue with Facebook',
-                            leading: const Icon(
-                              Icons.facebook,
-                              color: Color(0xFF1877F2),
-                              size: 24,
-                            ),
-                            onTap: () => _onSocial('Facebook'),
-                          ),
-
-                          const Spacer(flex: 4),
-
-                          // Terms footer
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: Text.rich(
-                              TextSpan(
-                                style: GoogleFonts.nunito(
-                                  fontSize: 11,
-                                  color: colors.textLightColor,
-                                  height: 1.4,
-                                ),
-                                children: [
-                                  const TextSpan(
-                                    text: 'If you are creating a new account, ',
-                                  ),
-                                  TextSpan(
-                                    text: 'Terms & Conditions',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      decoration: TextDecoration.underline,
-                                      color: colors.textLightColor,
-                                    ),
-                                  ),
-                                  const TextSpan(text: ' and '),
-                                  TextSpan(
-                                    text: 'Privacy Policy',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      decoration: TextDecoration.underline,
-                                      color: colors.textLightColor,
-                                    ),
-                                  ),
-                                  const TextSpan(
-                                    text: ' will apply. You can also set up your communication preferences',
-                                  ),
-                                ],
-                              ),
-                              textAlign: TextAlign.center,
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
+                ),
+              ],
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

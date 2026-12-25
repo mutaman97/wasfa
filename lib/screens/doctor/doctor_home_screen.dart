@@ -249,27 +249,23 @@ class DoctorHomeScreen extends StatelessWidget {
                                               final doc = snapshot
                                                   .data!
                                                   .docs[index - 1];
-                                              final data = doc.data();
+                                              final data =
+                                                  doc.data()
+                                                      as Map<String, dynamic>;
 
                                               // Determine if there are pending local writes
                                               final bool isPendingSync =
                                                   doc.metadata.hasPendingWrites;
 
-                                              // Safely retrieve dateTime
+                                              // dateTime is always a Timestamp now (written as Timestamp.now())
                                               final rawDateTime =
                                                   data['dateTime'];
-                                              String prescriptionDate;
-
-                                              if (rawDateTime is Timestamp) {
-                                                prescriptionDate = f.format(
-                                                  rawDateTime.toDate(),
-                                                );
-                                              } else if (isPendingSync) {
-                                                prescriptionDate = 'Pending sync'; // Or use your localized text
-                                              } else {
-                                                prescriptionDate =
-                                                    ''; // Or 'N/A'
-                                              }
+                                              final String prescriptionDate =
+                                                  rawDateTime is Timestamp
+                                                  ? f.format(
+                                                      rawDateTime.toDate(),
+                                                    )
+                                                  : '';
 
                                               final patientData =
                                                   data['patient']
@@ -335,6 +331,7 @@ class DoctorHomeScreen extends StatelessWidget {
                                                           ?.toString() ??
                                                       '',
                                                 ),
+                                                isPendingSync: isPendingSync,
                                               );
                                             },
                                           );

@@ -27,6 +27,7 @@ class PrescriptionCard extends StatelessWidget {
     this.patientHeight,
     this.knownHistory,
     this.diagnosis,
+    this.isPendingSync = false,
   }) : super(key: key);
 
   final String hospitalName;
@@ -45,6 +46,7 @@ class PrescriptionCard extends StatelessWidget {
   final String? patientHeight;
   final String? knownHistory;
   final String? diagnosis;
+  final bool isPendingSync;
 
   @override
   Widget build(BuildContext context) {
@@ -132,28 +134,76 @@ class PrescriptionCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            // Display ID (e.g., RX-A7K9M2Q4)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.territoryColor.withValues(
-                                  alpha: 0.1,
+
+                            // Right column: RX ID + pending badge underneath
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                // Display ID (e.g., RX-A7K9M2Q4)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colors.territoryColor.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    'RX-$displayId',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.nunito(
+                                      color: colors.territoryColor,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
                                 ),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                'RX-$displayId',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.nunito(
-                                  color: colors.territoryColor,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
+                                // Pending sync badge (only when not synced)
+                                if (isPendingSync) ...[
+                                  const SizedBox(height: 4),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.orange.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: Colors.orange.withValues(
+                                          alpha: 0.4,
+                                        ),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        // const Icon(
+                                        //   Icons.cloud_upload_outlined,
+                                        //   size: 14,
+                                        //   color: Colors.orange,
+                                        // ),
+                                        // const SizedBox(width: 4),
+                                        Text(
+                                          'Offline',
+                                          style: GoogleFonts.nunito(
+                                            color: Colors.orange,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ],
                         ),

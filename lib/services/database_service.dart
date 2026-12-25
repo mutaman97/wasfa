@@ -26,7 +26,7 @@ class DatabaseService {
   }
 
   static const String _apiBase = 'https://wasfa.ozone-ac.com';
-  static const String _dbFileName = 'drug_interactions.db';
+  static const String _dbFileName = 'drugbank.db';
   static const String _versionFileName = 'db_version.txt';
 
   static Future<void> initialize({DbProgressCallback? onProgress}) async {
@@ -48,15 +48,15 @@ class DatabaseService {
           'No local database and cannot reach server to download one.',
         );
       }
-      onProgress?.call(1.0, 'Using local database');
+      // onProgress?.call(1.0, 'Using local database');
     } else if (localVersion == null ||
         remote.version.compareTo(localVersion) > 0) {
       await _downloadAndReplace(remote, dbPath, versionPath, onProgress);
     } else {
-      onProgress?.call(1.0, 'Database is up to date');
+      // onProgress?.call(1.0, 'Data is up to date');
     }
 
-    onProgress?.call(1.0, 'Opening database...');
+    // onProgress?.call(1.0, 'Loading your data...');
     _database = await openDatabase(dbPath, version: 1);
   }
 
@@ -71,7 +71,7 @@ class DatabaseService {
     final tempZipFile = File(tempZipPath);
 
     // 1. Stream download, reporting progress against sizeBytes
-    onProgress?.call(0.0, 'Downloading database...');
+    onProgress?.call(0.0, 'Loading data...');
     final request = http.Request('GET', Uri.parse('$_apiBase${remote.dbUrl}'));
     final streamed = await request.send().timeout(const Duration(minutes: 10));
     if (streamed.statusCode != 200) {
@@ -87,14 +87,14 @@ class DatabaseService {
       if (total > 0) {
         onProgress?.call(
           (received / total).clamp(0.0, 0.85), // reserve 0.85–1.0 for extract
-          'Downloading database... ${_formatBytes(received)} / ${_formatBytes(total)}',
+          'Loading data... ${_formatBytes(received)} / ${_formatBytes(total)}',
         );
       }
     }
     await sink.close();
 
     // 2. Verify SHA256
-    onProgress?.call(0.86, 'Verifying download...');
+    onProgress?.call(0.86, 'Verifying data...');
     final actualHash = await _sha256OfFile(tempZipFile);
     if (actualHash != remote.sha256) {
       await tempZipFile.delete();
@@ -104,7 +104,7 @@ class DatabaseService {
     }
 
     // 3. Extract
-    onProgress?.call(0.90, 'Extracting database...');
+    onProgress?.call(0.90, 'Extracting data...');
     final stagingPath = join(tempDir.path, 'staging.db');
     final inputStream = InputFileStream(tempZipPath);
     final archive = ZipDecoder().decodeStream(inputStream);
@@ -126,7 +126,7 @@ class DatabaseService {
     }
 
     // 4. Replace
-    onProgress?.call(0.97, 'Installing database...');
+    onProgress?.call(0.97, 'Setting things up...');
     if (_database != null) {
       await _database!.close();
       _database = null;
@@ -138,7 +138,7 @@ class DatabaseService {
     await File(stagingPath).copy(dbPath);
     await _writeLocalVersion(versionPath, remote.version);
 
-    onProgress?.call(1.0, 'Database ready');
+    onProgress?.call(1.0, 'Setup complete!');
   }
 
   // ---------- Helpers ----------

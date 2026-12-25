@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:erx/app/app_localization.dart';
 import 'package:erx/app/app_theme.dart';
 import 'package:erx/utils/snackbar.dart';
 import 'package:erx/widgets/background_bubbles.dart';
 import 'package:erx/widgets/otp_text_field.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 
@@ -65,7 +67,7 @@ class _OtpScreenState extends State<OtpScreen> {
     });
   }
 
-  Future<void> _resendCode() async {
+  Future<void> _resendCode(BuildContext context) async {
     if (!_canResend || _isResending) return;
     setState(() => _isResending = true);
 
@@ -92,7 +94,7 @@ class _OtpScreenState extends State<OtpScreen> {
     }
   }
 
-  Future<void> _verifyOtpAndLogin() async {
+  Future<void> _verifyOtpAndLogin(BuildContext context) async {
     setState(() => _isLoading = true);
 
     try {
@@ -136,9 +138,9 @@ class _OtpScreenState extends State<OtpScreen> {
     }
   }
 
-  void _submit() {
+  void _submit(BuildContext context) {
     if (otp.length == _otpLength) {
-      _verifyOtpAndLogin();
+      _verifyOtpAndLogin(context);
     } else {
       showAppSnack(context, "Please enter the $_otpLength-digit OTP");
     }
@@ -146,188 +148,211 @@ class _OtpScreenState extends State<OtpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    return Localizations.override(
+      context: context,
+      locale: const Locale('en'),
+      delegates: const [
+        AppLocalization.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      child: Builder(
+        builder: (context) {
+          final colors = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      resizeToAvoidBottomInset: true,
-      backgroundColor: colors.backgroundColor,
-      body: Stack(
-        children: [
-          const BackgroundBubbles(),
-          SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final media = MediaQuery.of(context);
-                final keyboardInset = media.viewInsets.bottom;
+          return Scaffold(
+            resizeToAvoidBottomInset: true,
+            backgroundColor: colors.backgroundColor,
+            body: Stack(
+              children: [
+                const BackgroundBubbles(),
+                SafeArea(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final media = MediaQuery.of(context);
+                      final keyboardInset = media.viewInsets.bottom;
 
-                // The LayoutBuilder gives us the exact available height of the
-                // visible viewport (already accounting for the keyboard because
-                // Scaffold resizes with resizeToAvoidBottomInset: true).
-                // We subtract our own scroll padding so the ConstrainedBox's
-                // minHeight matches the *visible* content area exactly.
-                const double topPad = 80;
-                const double bottomPad = 24;
-                final double minContentHeight =
-                    (constraints.maxHeight - topPad - bottomPad).clamp(
-                      0.0,
-                      double.infinity,
-                    );
+                      // The LayoutBuilder gives us the exact available height of the
+                      // visible viewport (already accounting for the keyboard because
+                      // Scaffold resizes with resizeToAvoidBottomInset: true).
+                      // We subtract our own scroll padding so the ConstrainedBox's
+                      // minHeight matches the *visible* content area exactly.
+                      const double topPad = 80;
+                      const double bottomPad = 24;
+                      final double minContentHeight =
+                          (constraints.maxHeight - topPad - bottomPad).clamp(
+                            0.0,
+                            double.infinity,
+                          );
 
-                return SingleChildScrollView(
-                  padding: EdgeInsets.only(
-                    left: 24,
-                    right: 24,
-                    top: topPad,
-                    bottom: keyboardInset + bottomPad,
-                  ),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: minContentHeight),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Title
-                        Center(
-                          child: Text(
-                            "Enter verification code",
-                            style: GoogleFonts.notoKufiArabic(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              color: colors.textDefaultColor,
-                            ),
-                          ),
+                      return SingleChildScrollView(
+                        padding: EdgeInsets.only(
+                          left: 24,
+                          right: 24,
+                          top: topPad,
+                          bottom: keyboardInset + bottomPad,
                         ),
-                        const SizedBox(height: 18),
-
-                        // Subtitle with phone number
-                        Text(
-                          "Please verify your account by entering the code sent to ${widget.phoneNo}",
-                          style: GoogleFonts.notoKufiArabic(
-                            fontSize: 14,
-                            color: colors.textLightColor,
-                            height: 1.4,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: minContentHeight,
                           ),
-                        ),
-                        const SizedBox(height: 28),
-
-                        // OTP boxes
-                        OTPTextField(
-                          fieldStyle: FieldStyle.box,
-                          otpFieldStyle: OtpFieldStyle(
-                            backgroundColor: colors.inputGrey,
-                            borderColor: colors.borderColor,
-                            enabledBorderColor: colors.borderColor,
-                            focusBorderColor: colors.territoryColor,
-                          ),
-                          fieldWidth: 50,
-                          outlineBorderRadius: 12,
-                          length: _otpLength,
-                          width: double.infinity,
-                          style: GoogleFonts.nunito(
-                            fontSize: 18,
-                            color: colors.blackColor,
-                            fontWeight: FontWeight.w700,
-                          ),
-                          textFieldAlignment: MainAxisAlignment.center,
-                          onChanged: (value) => otp = value,
-                          onCompleted: (value) {
-                            otp = value;
-                            _submit();
-                          },
-                        ),
-                        const SizedBox(height: 26),
-
-                        // Resend row
-                        Center(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                "Did not receive code? ",
-                                style: GoogleFonts.nunito(
-                                  fontSize: 13,
-                                  color: colors.textLightColor,
+                              // Title
+                              Center(
+                                child: Text(
+                                  "Enter verification code",
+                                  style: GoogleFonts.notoKufiArabic(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.textDefaultColor,
+                                  ),
                                 ),
                               ),
-                              GestureDetector(
-                                onTap: _canResend && !_isResending
-                                    ? _resendCode
-                                    : null,
-                                child: _isResending
-                                    ? SizedBox(
-                                        height: 14,
-                                        width: 14,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: colors.territoryColor,
-                                        ),
-                                      )
-                                    : Text(
-                                        _canResend
-                                            ? "Resend"
-                                            : "Resend in ${_secondsLeft}s",
-                                        style: GoogleFonts.notoKufiArabic(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w700,
-                                          color: _canResend
-                                              ? _green
-                                              : colors.textLightColor
-                                                    .withValues(alpha: 0.4),
-                                          decoration: _canResend
-                                              ? TextDecoration.underline
-                                              : TextDecoration.none,
-                                        ),
+                              const SizedBox(height: 18),
+
+                              // Subtitle with phone number
+                              Text(
+                                "Please verify your account by entering the code sent to ${widget.phoneNo}",
+                                style: GoogleFonts.notoKufiArabic(
+                                  fontSize: 14,
+                                  color: colors.textLightColor,
+                                  height: 1.4,
+                                ),
+                              ),
+                              const SizedBox(height: 28),
+
+                              // OTP boxes
+                              OTPTextField(
+                                fieldStyle: FieldStyle.box,
+                                otpFieldStyle: OtpFieldStyle(
+                                  backgroundColor: colors.inputGrey,
+                                  borderColor: colors.borderColor,
+                                  enabledBorderColor: colors.borderColor,
+                                  focusBorderColor: colors.territoryColor,
+                                ),
+                                fieldWidth: 50,
+                                outlineBorderRadius: 12,
+                                length: _otpLength,
+                                width: double.infinity,
+                                style: GoogleFonts.nunito(
+                                  fontSize: 18,
+                                  color: colors.blackColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                textFieldAlignment: MainAxisAlignment.center,
+                                onChanged: (value) => otp = value,
+                                onCompleted: (value) {
+                                  otp = value;
+                                  _submit(context);
+                                },
+                              ),
+                              const SizedBox(height: 26),
+
+                              // Resend row
+                              Center(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      "Did not receive code? ",
+                                      style: GoogleFonts.nunito(
+                                        fontSize: 13,
+                                        color: colors.textLightColor,
                                       ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: _canResend && !_isResending
+                                          ? () => _resendCode(context)
+                                          : null,
+                                      child: _isResending
+                                          ? SizedBox(
+                                              height: 14,
+                                              width: 14,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: colors.territoryColor,
+                                              ),
+                                            )
+                                          : Text(
+                                              _canResend
+                                                  ? "Resend"
+                                                  : "Resend in ${_secondsLeft}s",
+                                              style: GoogleFonts.notoKufiArabic(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w700,
+                                                color: _canResend
+                                                    ? _green
+                                                    : colors.textLightColor
+                                                          .withValues(
+                                                            alpha: 0.4,
+                                                          ),
+                                                decoration: _canResend
+                                                    ? TextDecoration.underline
+                                                    : TextDecoration.none,
+                                              ),
+                                            ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+
+                              // Spacer absorbs leftover vertical space and pushes the
+                              // button to the bottom when there's room. It collapses to
+                              // 0 when the keyboard shrinks the available height.
+                              const SizedBox(height: 44),
+
+                              // Next button
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: colors.territoryColor,
+                                    foregroundColor: colors.onPrimary,
+                                    elevation: 0,
+                                    minimumSize: const Size(
+                                      double.infinity,
+                                      52,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(26),
+                                    ),
+                                  ),
+                                  onPressed: _isLoading
+                                      ? null
+                                      : () => _submit(context),
+                                  child: _isLoading
+                                      ? const SizedBox(
+                                          height: 22,
+                                          width: 22,
+                                          child: CircularProgressIndicator(
+                                            color: Colors.white,
+                                            strokeWidth: 2.2,
+                                          ),
+                                        )
+                                      : Text(
+                                          "Next",
+                                          style: GoogleFonts.nunito(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                ),
                               ),
                             ],
                           ),
                         ),
-
-                        // Spacer absorbs leftover vertical space and pushes the
-                        // button to the bottom when there's room. It collapses to
-                        // 0 when the keyboard shrinks the available height.
-                        const SizedBox(height: 44),
-
-                        // Next button
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: colors.territoryColor,
-                              foregroundColor: colors.onPrimary,
-                              elevation: 0,
-                              minimumSize: const Size(double.infinity, 52),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(26),
-                              ),
-                            ),
-                            onPressed: _isLoading ? null : _submit,
-                            child: _isLoading
-                                ? const SizedBox(
-                                    height: 22,
-                                    width: 22,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2.2,
-                                    ),
-                                  )
-                                : Text(
-                                    "Next",
-                                    style: GoogleFonts.nunito(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
-                );
-              },
+                ),
+              ],
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:erx/app/app_localization.dart';
 import 'package:erx/app/app_theme.dart';
 import 'package:erx/utils/snackbar.dart';
 import 'package:erx/widgets/background_bubbles.dart';
+import 'package:erx/widgets/city_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,7 +28,41 @@ class _SignupScreenState extends State<SignupScreen> {
   final TextEditingController _pharmacyNameController = TextEditingController();
   final TextEditingController _pharmacyAddressController =
       TextEditingController();
-  final TextEditingController _pinCodeController = TextEditingController();
+
+  // Shared city (all roles)
+  String? _selectedCity;
+
+  // Sudan cities list
+  static const List<String> _sudanCities = [
+    'khartoum',
+    'omdurman',
+    'khartoum_north',
+    'port_sudan',
+    'kassala',
+    'el_obeid',
+    'nyala',
+    'wad_madani',
+    'el_fasher',
+    'atbara',
+    'shendi',
+    'ed_damazin',
+    'kosti',
+    'sennar',
+    'el_geneina',
+    'dongola',
+    'merowe',
+    'berber',
+    'al_qadarif',
+    'rabak',
+    'singa',
+    'dilling',
+    'kadugli',
+    'ed_daein',
+    'umm_ruwaba',
+    'tokar',
+    'aroma',
+    'halfa',
+  ];
 
   bool _isLoading = false;
 
@@ -50,7 +86,6 @@ class _SignupScreenState extends State<SignupScreen> {
     _qualificationController.dispose();
     _pharmacyNameController.dispose();
     _pharmacyAddressController.dispose();
-    _pinCodeController.dispose();
     super.dispose();
   }
 
@@ -109,14 +144,11 @@ class _SignupScreenState extends State<SignupScreen> {
         );
         return;
       }
-      if (_pinCodeController.text.trim().isEmpty) {
-        showAppSnack(
-          context,
-          'Please enter the pincode',
-          type: SnackType.warning,
-        );
-        return;
-      }
+    }
+
+    if (_selectedCity == null || _selectedCity!.isEmpty) {
+      showAppSnack(context, 'Please select your city', type: SnackType.warning);
+      return;
     }
 
     setState(() => _isLoading = true);
@@ -126,6 +158,7 @@ class _SignupScreenState extends State<SignupScreen> {
       final Map<String, dynamic> payload = {
         'name': name,
         'phoneNo': widget.phoneNo,
+        'city': _selectedCity,
       };
 
       if (_role == 'doctor') {
@@ -133,7 +166,6 @@ class _SignupScreenState extends State<SignupScreen> {
       } else if (_role == 'pharmacist') {
         payload['pharmacyName'] = _pharmacyNameController.text.trim();
         payload['address'] = _pharmacyAddressController.text.trim();
-        payload['pincode'] = _pinCodeController.text.trim();
       }
 
       // 2. Write to Firestore (merge so nothing else is overwritten).
@@ -174,7 +206,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.nunito(
+      hintStyle: GoogleFonts.notoKufiArabic(
         fontSize: 16,
         color: hintColor.withValues(alpha: 0.3),
       ),
@@ -195,6 +227,79 @@ class _SignupScreenState extends State<SignupScreen> {
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: focusColor, width: 1.5),
+      ),
+    );
+  }
+
+  String _cityLabel(BuildContext context, String key) {
+    final loc = AppLocalization.of(context);
+    final fallback = key
+        .split('_')
+        .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+        .join(' ');
+    return loc?.getTranslatedValues('city_$key') ?? fallback;
+  }
+
+  /// Dropdown for selecting a Sudan city (shared across all roles).
+  Widget _buildCityField() {
+    final colors = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'City',
+            style: GoogleFonts.notoKufiArabic(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: colors.textDefaultColor,
+            ),
+          ),
+          const SizedBox(height: 10),
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: _isLoading
+                ? null
+                : () async {
+                    final picked = await showCityPicker(
+                      context: context,
+                      cityKeys: _sudanCities,
+                      labelFor: _cityLabel,
+                      selectedKey: _selectedCity,
+                    );
+                    if (picked != null) {
+                      setState(() => _selectedCity = picked);
+                    }
+                  },
+            child: InputDecorator(
+              decoration:
+                  _fieldDecoration(
+                    hint: 'Select your city',
+                    focusColor: colors.territoryColor,
+                    hintColor: colors.blackColor,
+                  ).copyWith(
+                    suffixIcon: Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      color: colors.textLightColor,
+                    ),
+                  ),
+              child: Text(
+                _selectedCity == null
+                    ? 'Select your city'
+                    : _cityLabel(context, _selectedCity!),
+                style: GoogleFonts.notoKufiArabic(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: _selectedCity == null
+                      ? colors.blackColor.withValues(alpha: 0.3)
+                      : colors.blackColor,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -287,8 +392,8 @@ class _SignupScreenState extends State<SignupScreen> {
                                 ),
                                 LengthLimitingTextInputFormatter(60),
                               ],
-                              style: GoogleFonts.nunito(
-                                fontSize: 18,
+                              style: GoogleFonts.notoKufiArabic(
+                                fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: colors.blackColor,
                               ),
@@ -321,8 +426,8 @@ class _SignupScreenState extends State<SignupScreen> {
                                 inputFormatters: [
                                   LengthLimitingTextInputFormatter(80),
                                 ],
-                                style: GoogleFonts.nunito(
-                                  fontSize: 18,
+                                style: GoogleFonts.notoKufiArabic(
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                   color: colors.blackColor,
                                 ),
@@ -355,19 +460,20 @@ class _SignupScreenState extends State<SignupScreen> {
                                 inputFormatters: [
                                   LengthLimitingTextInputFormatter(80),
                                 ],
-                                style: GoogleFonts.nunito(
-                                  fontSize: 18,
+                                style: GoogleFonts.notoKufiArabic(
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: colors.textDefaultColor,
+                                  color: colors.blackColor,
                                 ),
                                 cursorColor: colors.territoryColor,
                                 decoration: _fieldDecoration(
                                   hint: 'e.g. Al Noor Pharmacy',
                                   focusColor: colors.territoryColor,
-                                  hintColor: colors.textLightColor,
+                                  hintColor: colors.blackColor,
                                 ),
                               ),
-                              const SizedBox(height: 22),
+                              const SizedBox(height: 28),
+
                               Text(
                                 'Address',
                                 style: GoogleFonts.notoKufiArabic(
@@ -386,51 +492,24 @@ class _SignupScreenState extends State<SignupScreen> {
                                 inputFormatters: [
                                   LengthLimitingTextInputFormatter(200),
                                 ],
-                                style: GoogleFonts.nunito(
-                                  fontSize: 18,
+                                style: GoogleFonts.notoKufiArabic(
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: colors.textDefaultColor,
+                                  color: colors.blackColor,
                                 ),
                                 cursorColor: colors.territoryColor,
                                 decoration: _fieldDecoration(
                                   hint: 'Street, city',
                                   focusColor: colors.territoryColor,
-                                  hintColor: colors.textLightColor,
-                                  maxLines: 3,
-                                ),
-                              ),
-                              const SizedBox(height: 22),
-                              Text(
-                                'Pincode',
-                                style: GoogleFonts.notoKufiArabic(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.textDefaultColor,
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              TextField(
-                                controller: _pinCodeController,
-                                keyboardType: TextInputType.number,
-                                textInputAction: TextInputAction.done,
-                                enabled: !_isLoading,
-                                inputFormatters: [
-                                  FilteringTextInputFormatter.digitsOnly,
-                                  LengthLimitingTextInputFormatter(10),
-                                ],
-                                style: GoogleFonts.nunito(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: colors.textDefaultColor,
-                                ),
-                                cursorColor: colors.territoryColor,
-                                decoration: _fieldDecoration(
-                                  hint: 'e.g. 12345',
-                                  focusColor: colors.territoryColor,
-                                  hintColor: colors.textLightColor,
+                                  hintColor: colors.blackColor,
+                                  maxLines: 2,
                                 ),
                               ),
                             ],
+                            const SizedBox(height: 20),
+
+                            // City dropdown — all roles
+                            _buildCityField(),
                           ],
                         ),
 

@@ -138,30 +138,38 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
       final String displayId = docRef.id.substring(0, 8).toUpperCase();
 
       // 3. Use .set() instead of .add()
-      await docRef.set({
-        "displayId": displayId, // <-- The human-readable ID
-        "doctorID": docID,
-        "doctorName": docName,
-        "hospital": _hospitalNameController.text,
-        "dateTime": Timestamp.now(), // local, for offline display/sort
-        // "dateTime": FieldValue.serverTimestamp(), // server, for audit
-        "patientPhone": "249${_patientNumberController.text}",
-        "patient": {
-          "name": _patientNameController.text,
-          "age": _ageController.text,
-          "gender": _selectedGender ?? "Not Specified",
-          "generalInfo": {
-            // "temperature": _temperatureController.text,
-            // "bp": _bpController.text,
-            "weight": _weightController.text,
-          },
-        },
-        "knownHistory": _knownHistoryController.text,
-        "diagnosis": _diagnosisController.text,
-        "advice": _adviceController.text,
-        "medications": medications,
-        "followUp": followUpText,
-      });
+      await docRef
+          .set({
+            "displayId": displayId, // <-- The human-readable ID
+            "doctorID": docID,
+            "doctorName": docName,
+            "hospital": _hospitalNameController.text,
+            "dateTime": Timestamp.now(), // local, for offline display/sort
+            // "dateTime": FieldValue.serverTimestamp(), // server, for audit
+            "patientPhone": "249${_patientNumberController.text}",
+            "patient": {
+              "name": _patientNameController.text,
+              "age": _ageController.text,
+              "gender": _selectedGender ?? "Not Specified",
+              "generalInfo": {
+                // "temperature": _temperatureController.text,
+                // "bp": _bpController.text,
+                "weight": _weightController.text,
+              },
+            },
+            "knownHistory": _knownHistoryController.text,
+            "diagnosis": _diagnosisController.text,
+            "advice": _adviceController.text,
+            "medications": medications,
+            "followUp": followUpText,
+          })
+          .timeout(
+            const Duration(seconds: 2),
+            onTimeout: () {
+              // Write has been queued locally, will sync when network recovers
+              // Don't throw, let the flow continue
+            },
+          );
 
       showAppSnack(
         context,
@@ -378,11 +386,16 @@ class _NewPrescriptionScreenState extends State<NewPrescriptionScreen> {
                 onPressed: _isLoading
                     ? null
                     : _savePrescription, // Use the function from earlier
-                backgroundColor: colors.territoryColor,
+                backgroundColor: _isLoading
+                    ? colors.territoryColor.withValues(alpha: 0.4)
+                    : colors.territoryColor,
                 shape: const CircleBorder(),
-                child: _isLoading
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : const Icon(Icons.done, color: Colors.white),
+                child: Icon(
+                  Icons.done,
+                  color: _isLoading
+                      ? colors.whiteColor.withValues(alpha: 0.6)
+                      : colors.whiteColor,
+                ),
               ),
             ),
           ),

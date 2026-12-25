@@ -1,5 +1,4 @@
 import 'package:erx/app/app_theme.dart';
-import 'package:erx/handlers/auth_handler.dart';
 import 'package:erx/models/onboard_page_model.dart';
 import 'package:erx/screens/onboarding_screen.dart';
 import 'package:erx/services/database_service.dart';
@@ -172,33 +171,38 @@ class _SplashScreen3State extends State<SplashScreen3> {
                   else
                     Column(
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: LinearProgressIndicator(
-                            value: _progress,
-                            minHeight: 6,
-                            backgroundColor: colors.territoryColor.withValues(
-                              alpha: 0.15,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: LinearProgressIndicator(
+                                  value: _progress,
+                                  minHeight: 6,
+                                  backgroundColor: colors.territoryColor
+                                      .withValues(alpha: 0.15),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    colors.territoryColor,
+                                  ),
+                                ),
+                              ),
                             ),
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              colors.territoryColor,
+                            const SizedBox(width: 8),
+                            Text(
+                              '${(_progress! * 100).round()}%',
+                              style: TextStyle(
+                                color: colors.textLightColor,
+                                fontSize: 12,
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${(_progress! * 100).round()}%',
-                          style: TextStyle(
-                            color: colors.textLightColor,
-                            fontSize: 12,
-                          ),
+                          ],
                         ),
                       ],
                     ),
                   const SizedBox(height: 12),
                   Text(
                     _status.isEmpty
-                        ? "Setting things up for the first time...\nThis may take a moment."
+                        ? "Setting things up for the first time..."
                         : _status,
                     textAlign: TextAlign.center,
                     style: TextStyle(
